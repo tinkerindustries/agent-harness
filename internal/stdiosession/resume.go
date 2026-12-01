@@ -11,6 +11,7 @@ import (
 
 	"github.com/mrgeoffrich/agent-harness/internal/store"
 	"github.com/mrgeoffrich/agent-harness/internal/tools"
+	"github.com/mrgeoffrich/agent-harness/internal/toolschema"
 	"github.com/mrgeoffrich/agent-harness/internal/wire"
 )
 
@@ -96,8 +97,14 @@ func (s *Server) resumeTarget(ctx context.Context, p *CreateRequest) (store.Sess
 // here — they come from this binary and cannot differ between two processes
 // running it.
 type frozenTools struct {
-	// schemas maps a qualified tool name to its parameter schema, in the
-	// canonical encoding canonicalSchema produces.
+	// model is the session's, so a create's tools are lowered the way the
+	// frozen ones were before the two are compared.
+	model string
+	// schemas maps a qualified tool name to its parameter schema as
+	// toolschema.ForModel lowers it for model, in the canonical encoding
+	// canonicalSchema produces. Lowering here as well as in the create keeps
+	// a row frozen before its provider refused tuples comparable with a
+	// create that resolves the same tools today.
 	schemas map[string]string
 	// servers is every MCP server the session was started with, whether or
 	// not it managed to advertise a tool. A server whose probe failed, or
@@ -118,12 +125,16 @@ type frozenTools struct {
 // Reading a server back out of a qualified name is exact rather than a guess
 // because a server name may not contain the "__" delimiter (internal/store,
 // ValidateMCPServer).
-func frozenToolsOf(raw json.RawMessage, readOnly map[string]bool) (frozenTools, error) {
+func frozenToolsOf(model string, raw json.RawMessage, readOnly map[string]bool) (frozenTools, error) {
 	var all []wire.Tool
 	if err := json.Unmarshal(raw, &all); err != nil {
 		return frozenTools{}, err
 	}
-	f := frozenTools{schemas: map[string]string{}, servers: map[string]bool{}}
+	all, err := toolschema.ForModel(model, all)
+	if err != nil {
+		return frozenTools{}, err
+	}
+	f := frozenTools{model: model, schemas: map[string]string{}, servers: map[string]bool{}}
 	for _, t := range all {
 		name := t.Function.Name
 		if !strings.HasPrefix(name, tools.MCPToolPrefix) {
@@ -210,6 +221,10 @@ func checkFrozenToolset(ctx context.Context, host *hostTools, f frozenTools, fro
 	defs, readOnly, err := host.Definitions(ctx)
 	if err != nil {
 		return errorf(CodeToolsetMismatch, "resolve this create's tools: %v", err)
+	}
+	defs, err = toolschema.ForModel(f.model, defs)
+	if err != nil {
+		return errorf(CodeToolsetMismatch, "lower this create's tool schemas: %v", err)
 	}
 	got := map[string]string{}
 	for _, d := range defs {

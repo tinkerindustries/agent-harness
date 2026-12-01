@@ -458,6 +458,43 @@ func TestResumeChecksTheFrozenToolset(t *testing.T) {
 	}
 }
 
+// TestResumeAcceptsATupleToolItsProviderLowered pins that the resume check
+// compares a create's tools the way the session froze them. The fixture's
+// model is a Gemini one, so the first create stores `region` lowered from
+// the tuple form to a single `items` schema, and the resume declares the
+// same tuple again, as a client re-declaring its tools does. Comparing the
+// raw declaration against the lowered row would refuse it as a different
+// parameter schema.
+func TestResumeAcceptsATupleToolItsProviderLowered(t *testing.T) {
+	zoom := Tool{
+		Type: ToolFunction, Name: "zoom",
+		Description: "Zoom into a region",
+		Parameters:  json.RawMessage(`{"type":"object","properties":{"region":{"type":"array","items":[{"type":"number"},{"type":"number"},{"type":"number"},{"type":"number"}],"additionalItems":false,"minItems":4,"maxItems":4}},"required":["region"]}`),
+		Harness:     &ToolHarness{ReadOnly: true},
+	}
+
+	dir, cwd := t.TempDir(), t.TempDir()
+	a := newFixtureIn(t, dir, cwd, answer("first"))
+	a.client.handshake(ClientCapabilities{FunctionCalls: true})
+	first := a.createParams("first task")
+	first.Tools = []Tool{zoom}
+	var one CreateResult
+	if rerr := a.client.call(MethodResponsesCreate, first, &one); rerr != nil {
+		t.Fatalf("first create: %v", rerr)
+	}
+	a.client.waitFor(NotifyResponseCompleted)
+	sessionID := one.Response.Harness.SessionID
+	a.close()
+
+	b := newFixtureIn(t, dir, cwd, answer("second"))
+	b.client.handshake(ClientCapabilities{FunctionCalls: true})
+	var two CreateResult
+	if rerr := b.client.call(MethodResponsesCreate, resumeParams(sessionID, "second task", zoom), &two); rerr != nil {
+		t.Fatalf("resume re-declaring the same tuple tool: %v", rerr)
+	}
+	b.client.waitFor(NotifyResponseCompleted)
+}
+
 // TestResumeChecksServerDeclarations pins both directions of the
 // declaration check, and that it decides provenance without taking a
 // qualified name apart.
@@ -468,7 +505,7 @@ func TestResumeChecksServerDeclarations(t *testing.T) {
 		{"type":"function","function":{"name":"mcp__orchestrator__view_session","parameters":{"type":"object"}}},
 		{"type":"function","function":{"name":"mcp__host__show_widget","parameters":{"type":"object"}}}
 	]`)
-	frozen, err := frozenToolsOf(schema, map[string]bool{"orchestrator": false, HostServerName: true})
+	frozen, err := frozenToolsOf("deepseek-flash", schema, map[string]bool{"orchestrator": false, HostServerName: true})
 	if err != nil {
 		t.Fatalf("decode: %v", err)
 	}
@@ -485,7 +522,7 @@ func TestResumeChecksServerDeclarations(t *testing.T) {
 	// A server named only by the tool array, with no allowance recorded, is
 	// still a server the session had: a row written before the allowance
 	// column existed must stay resumable.
-	if legacy, err := frozenToolsOf(schema, nil); err != nil {
+	if legacy, err := frozenToolsOf("deepseek-flash", schema, nil); err != nil {
 		t.Fatalf("decode: %v", err)
 	} else if !legacy.servers["orchestrator"] {
 		t.Error("a server named only by the frozen tool array was not counted")

@@ -12,6 +12,7 @@ import (
 	"github.com/mrgeoffrich/agent-harness/internal/skills"
 	"github.com/mrgeoffrich/agent-harness/internal/store"
 	"github.com/mrgeoffrich/agent-harness/internal/tools"
+	"github.com/mrgeoffrich/agent-harness/internal/toolschema"
 	"github.com/mrgeoffrich/agent-harness/internal/toolvocab"
 	"github.com/mrgeoffrich/agent-harness/internal/wire"
 )
@@ -92,6 +93,15 @@ func (r *Runner) Resume(ctx context.Context, opts ResumeOptions) (result *RunRes
 	if err != nil {
 		log.Printf("session: resume: unmarshal stored tool schema for %s, resolving fresh: %v", sess.ID, err)
 		toolArray = tools.WithMCP(tools.DefinitionsForVariant(sess.Model, sess.PromptVariant), mcpDefs)
+	}
+	// Lowered again because a row frozen before its provider refused tuples
+	// carries them, and every request it sent would now be refused. Run
+	// already lowered any row it froze, and the pass leaves those bytes as
+	// they are, so the prefix only moves for a session that could not
+	// otherwise continue.
+	toolArray, err = toolschema.ForModel(sess.Model, toolArray)
+	if err != nil {
+		return nil, fmt.Errorf("session: resume: lower tool schemas: %w", err)
 	}
 
 	// The read-only map is not the frozen array: it is the policy a call is
