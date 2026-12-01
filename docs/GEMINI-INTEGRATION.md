@@ -417,7 +417,7 @@ declaration invalidates the entire payload — every other tool in the request
 goes down with it and the session dies on its first request, before a single
 token is generated.
 
-`internal/gemini/schema.go` rewrites the tuple into the single-schema form
+`internal/toolschema` rewrites the tuple into the single-schema form
 and restores the arity as `minItems`/`maxItems`. Members that agree collapse
 to the one schema; members that disagree become an `anyOf` over the distinct
 ones, which is weaker — it no longer says which member belongs in which
@@ -427,9 +427,14 @@ Nothing else is stripped. A pass that removed everything outside the `Schema`
 proto would rewrite schemas the API accepts, cost their authors' meaning, and
 move the frozen prefix for no gain.
 
-The lowering runs once, in `internal/session/lifecycle.go`, where the tool
-array is resolved and frozen, so the row, the head and every request all
-carry the same bytes. It is not in `toolsFromWire`: that path carries
+The lowering runs in `internal/session/lifecycle.go`, where the tool array is
+resolved and frozen, so the row, the head and every request all carry the
+same bytes. `Resume` lowers the array it reads back off the row as well,
+which leaves an already-lowered row byte-identical and repairs one frozen
+before the pass existed. `internal/stdiosession`'s resume check lowers a
+create's declared tools the same way before comparing them with the frozen
+ones. DeepSeek refuses the same construct, so the pass covers it too
+(docs/OBSERVED.md, "DeepSeek refuses tuple-form items"). It is not in `toolsFromWire`: that path carries
 `parameters` through as raw bytes on purpose (§5.6, docs/DESIGN.md §3.2), and
 a per-request rewrite would be the map round trip that rule exists to
 prevent.

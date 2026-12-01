@@ -440,6 +440,16 @@ backgrounded command's reply and `internal/fold`'s background-exit notice. The
 zero value is the identity. [`../docs/TOOLS.md`](../docs/TOOLS.md), "Claude's
 array". Depends on: `internal/wire`.
 
+### `internal/toolschema`
+Makes a tool array's JSON Schemas ones the routed providers accept. Gemini
+and DeepSeek both refuse JSON Schema's tuple form for `items`, which zod's
+`z.tuple` renders to under draft-07, and either refusal fails the whole
+request. `ForModel` picks the providers; `LowerTuples` rewrites each tuple to
+one `items` schema with `minItems`/`maxItems` and leaves every other byte
+alone. `internal/session` calls it where `Run` freezes the array and where
+`Resume` reads it back, and `internal/stdiosession`'s resume check calls it on
+both sides of the comparison. Depends on: `internal/provider`, `internal/wire`.
+
 ### `internal/guard`
 The client of the parent's `POST /classify` endpoint, and nothing else: `Client.Classify`
 posts one `Request` (the command, the shell, the directory it runs in, the

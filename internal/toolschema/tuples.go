@@ -1,54 +1,71 @@
-package gemini
+package toolschema
 
 import (
 	"bytes"
 	"encoding/json"
 	"fmt"
 
+	"github.com/mrgeoffrich/agent-harness/internal/provider"
 	"github.com/mrgeoffrich/agent-harness/internal/wire"
 )
 
-// schema.go: making a tool's JSON Schema something the Interactions API will
-// accept.
+// Package toolschema makes a tool array's JSON Schemas ones every provider
+// this harness routes will accept.
 //
-// Google's surface is more tolerant than its Schema proto suggests. Measured
-// against the live API, it accepts `$schema`, `$ref` with `$defs`,
-// `additionalProperties`, `const`, `oneOf`, `allOf`, `anyOf`, `default`,
-// `format`, `examples`, `prefixItems`, a type union with "null", and
-// keywords it has never heard of. One construct it refuses:
+// JSON Schema's tuple form, where `items` is an array of per-position
+// schemas rather than one schema for every element:
 //
 //	"items": [{"type": "number"}, {"type": "number"}]
 //
-// JSON Schema's tuple form, where `items` is an array of per-position
-// schemas rather than one schema for every element. Google answers
+// is what zod's z.tuple renders to under draft-07, which is the draft the MCP
+// TypeScript SDK emits, so an MCP server is where one arrives. Two providers
+// refuse it, and either refusal takes every other tool in the request down
+// with it, so the session dies on its first request:
 //
-//	400 invalid_request: Invalid JSON payload: syntax error in request body.
+//   - Google's Interactions API answers `400 invalid_request: Invalid JSON
+//     payload: syntax error in request body`, naming no tool, no field and
+//     no schema (docs/GEMINI-INTEGRATION.md §5.6). Measured against the live
+//     API, it accepts every other keyword it has been given, `prefixItems`
+//     included.
+//   - DeepSeek answers `400 invalid_request_error: Invalid schema for
+//     function '<name>': at '/properties/<p>/items': [...] is not of types
+//     "boolean", "object"` (docs/OBSERVED.md, "DeepSeek refuses tuple-form
+//     items").
 //
-// which names no tool, no field and no schema — and because one bad
-// declaration invalidates the whole payload, every tool in the request goes
-// down with it and the session dies on its first request. A CAD
-// session died this way for one `z.tuple([number, number, number])` in a
-// single tool, and finding it meant diffing the tool array against a session
-// that still worked.
+// Nothing else is stripped. Rewriting constructs a provider accepts would
+// change the frozen prefix for no gain, and a schema says what its author
+// meant it to say.
 //
-// Nothing else is stripped. Rewriting constructs Google accepts would change
-// the frozen prefix for no gain, and a schema says what its author meant it
-// to say.
-//
-// LowerToolSchemas is called once, where the tool array is resolved and
-// frozen (internal/session/lifecycle.go), never per request. The bytes it
-// produces are what the row stores and what every request carries, so
-// docs/DESIGN.md §3.2's rule — the request path never round-trips a schema
-// through a map that could reorder its keys — still holds: the reorder
-// happens once, before the prefix is frozen, and only on the nodes that
-// actually contained a tuple.
+// ForModel runs where the tool array is resolved and frozen
+// (internal/session/lifecycle.go), and again where a resume reads the frozen
+// array back, never per request. The rewrite is idempotent, so the second
+// pass leaves an array the first already lowered byte-identical, and the
+// request path never round-trips a schema through a map that could reorder
+// its keys (docs/DESIGN.md §3.2).
 
-// LowerToolSchemas returns tools with every tuple-form `items` rewritten
-// into the single-schema form the Interactions API accepts. A tool whose
+// ForModel returns tools lowered for the provider model routes to: Gemini
+// and DeepSeek get LowerTuples, and every other provider, including a model
+// provider.ModelFor does not know, gets tools back unchanged: neither
+// Anthropic nor Kimi has been seen to refuse a tuple.
+func ForModel(model string, tools []wire.Tool) ([]wire.Tool, error) {
+	name, err := provider.ModelFor(model)
+	if err != nil {
+		return tools, nil
+	}
+	switch name {
+	case provider.Gemini, provider.DeepSeek:
+		return LowerTuples(tools)
+	default:
+		return tools, nil
+	}
+}
+
+// LowerTuples returns tools with every tuple-form `items` rewritten
+// into the single-schema form both providers accept. A tool whose
 // schema contains no tuple is returned with its parameter bytes untouched,
 // so the overwhelming majority of a tool array is byte-identical to what the
 // client declared.
-func LowerToolSchemas(tools []wire.Tool) ([]wire.Tool, error) {
+func LowerTuples(tools []wire.Tool) ([]wire.Tool, error) {
 	if len(tools) == 0 {
 		return tools, nil
 	}
@@ -60,7 +77,7 @@ func LowerToolSchemas(tools []wire.Tool) ([]wire.Tool, error) {
 		}
 		lowered, changed, err := lowerNode(t.Function.Parameters)
 		if err != nil {
-			return nil, fmt.Errorf("gemini: lower schema for tool %q: %w", t.Function.Name, err)
+			return nil, fmt.Errorf("toolschema: lower schema for tool %q: %w", t.Function.Name, err)
 		}
 		if changed {
 			out[i].Function.Parameters = lowered
@@ -96,7 +113,8 @@ func lowerObject(raw json.RawMessage) (json.RawMessage, bool, error) {
 	changed := false
 	for key, value := range obj {
 		// `items` holding an array is the tuple form. Every other key —
-		// including `prefixItems`, which Google accepts — is walked as an
+		// including `prefixItems`, which Google accepts and DeepSeek has not
+		// been measured against — is walked as an
 		// ordinary node.
 		if key == "items" && isJSONArray(value) {
 			lowered, count, err := lowerTupleItems(value)

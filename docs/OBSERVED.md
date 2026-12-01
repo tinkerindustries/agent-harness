@@ -1087,6 +1087,30 @@ above, which is the first thing to send a request built from a create body
 that named no ceiling — the harness always resolves one from its
 settings.
 
+### DeepSeek refuses tuple-form items
+
+Seen 2026-12-02 on `deepseek-flash`, from a Turret session whose first
+request carried an MCP computer-use server's `zoom` tool. Its `region`
+parameter is zod's `z.tuple([number, number, number, number])` as the MCP
+TypeScript SDK renders it under draft-07, with `items` holding an array of
+four schemas. DeepSeek answered:
+
+```
+400 invalid_request_error: Invalid schema for function 'mcp__computer_use__zoom':
+at '/properties/region/items': [{"type":"number"},{"type":"number"},{"type":"number"},{"type":"number"}]
+is not of types "boolean", "object"
+```
+
+The refusal names the tool and the path, unlike Gemini's (§ Gemini 3.7
+Flash), but it fails the whole request the same way. A session on the same
+model on 2026-11-21 froze the same tuple and ran 286 sub-turns, so DeepSeek
+began refusing it between those two dates.
+
+Measured the same day against `/responses` with that one tool: the tuple
+answers the 400 above, and the form `internal/toolschema` lowers it to, a
+single `{"type":"number"}` under `items` with `minItems`/`maxItems` 4 and the
+author's `additionalItems: false` left in place, answers 200.
+
 ### Still untested — DeepSeek Responses
 
 Whether the prefix stays stable across a
@@ -1265,7 +1289,7 @@ unit tests.
 **The tool array Claude sessions actually send needed no live surprise.**
 Every `Bash` call across all three models succeeded first time; nothing in
 `internal/tools.definitionsClaude` (the vision-capable array minus
-`WebFetch`) drew a schema refusal, so none of Gemini's `LowerToolSchemas`
+`WebFetch`) drew a schema refusal, so none of Gemini's tuple lowering
 handling was needed for Claude and `internal/session/lifecycle.go` was
 correctly left unchanged for this phase.
 
