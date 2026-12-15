@@ -1,7 +1,7 @@
 ---
 title: FIM Completion (Beta)
 source: https://api-docs.deepseek.com/guides/fim_completion
-fetched: 2026-09-11
+fetched: 2026-12-15
 ---
 
 # FIM Completion (Beta)
@@ -29,7 +29,7 @@ response = client.completions.create(
     model="deepseek-flash",
     prompt="def fib(a):",
     suffix="    return fib(a-1) + fib(a-2)",
-    max_tokens=128
+    max_tokens=128,
 )
 print(response.choices[0].text)
 ```

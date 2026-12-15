@@ -234,6 +234,10 @@ const scheduledTable = `{
       { "from": "01:00", "to": "04:00" },
       { "from": "06:00", "to": "10:00" }
     ],
+    "peak_weekdays_utc": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    "off_peak_holidays": [
+      { "name": "National Day 2026", "from": "2026-10-01", "to": "2026-10-07" }
+    ],
     "peak": {
       "deepseek-v4-flash": {"input_cache_hit_per_million_usd": 0.014, "input_cache_miss_per_million_usd": 0.44, "output_per_million_usd": 1.32}
     },
@@ -290,6 +294,61 @@ func TestTierAtTheHour(t *testing.T) {
 		}
 		if tier != tc.want {
 			t.Errorf("%02d:%02dZ tier = %q, want %q", tc.hh, tc.mm, tier, tc.want)
+		}
+	}
+}
+
+// TestWeekendsAndHolidaysAreOffPeak: DeepSeek's windows apply Monday to
+// Friday UTC, and not on a Chinese public holiday.
+func TestWeekendsAndHolidaysAreOffPeak(t *testing.T) {
+	table := loadScheduled(t)
+	for _, tc := range []struct {
+		name string
+		at   time.Time
+		want Tier
+	}{
+		{"Friday in a window", time.Date(2026, 8, 21, 2, 0, 0, 0, time.UTC), TierPeak},
+		{"Saturday in a window", time.Date(2026, 8, 22, 2, 0, 0, 0, time.UTC), TierOffPeak},
+		{"Sunday in a window", time.Date(2026, 8, 23, 2, 0, 0, 0, time.UTC), TierOffPeak},
+		{"holiday's first day", time.Date(2026, 10, 1, 2, 0, 0, 0, time.UTC), TierOffPeak},
+		{"holiday's last day", time.Date(2026, 10, 7, 9, 59, 0, 0, time.UTC), TierOffPeak},
+		{"first weekday after the holiday", time.Date(2026, 10, 8, 2, 0, 0, 0, time.UTC), TierPeak},
+	} {
+		_, tier, err := table.RatesAt("deepseek-v4-flash", tc.at)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if tier != tc.want {
+			t.Errorf("%s (%s): tier = %q, want %q", tc.name, tc.at.Format(time.RFC3339), tier, tc.want)
+		}
+	}
+}
+
+// TestHolidayIsAChinaStandardTimeDay: a holiday is a calendar day in China.
+// 20:00 UTC on Monday 2026-08-17 is 04:00 on Tuesday the 18th there, so a
+// holiday on the 18th covers it and a holiday on the 17th does not.
+func TestHolidayIsAChinaStandardTimeDay(t *testing.T) {
+	at := time.Date(2026, 8, 17, 20, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		day  string
+		want bool
+	}{
+		{"2026-08-17", true},
+		{"2026-08-18", false},
+	} {
+		s := &RateSchedule{
+			EffectiveAt:     time.Date(2026, 8, 16, 16, 0, 0, 0, time.UTC),
+			PeakWindowsUTC:  []Window{{From: "19:00", To: "21:00"}},
+			PeakWeekdaysUTC: []string{"Monday"},
+			OffPeakHolidays: []Holiday{{Name: "test", From: tc.day, To: tc.day}},
+			Peak:            map[string]ModelPrices{"m": {}},
+			OffPeak:         map[string]ModelPrices{"m": {}},
+		}
+		if err := s.normalise(); err != nil {
+			t.Fatal(err)
+		}
+		if got := s.IsPeak(at); got != tc.want {
+			t.Errorf("holiday on %s: IsPeak(%s) = %v, want %v", tc.day, at.Format(time.RFC3339), got, tc.want)
 		}
 	}
 }
@@ -432,10 +491,11 @@ func TestLocalWindows(t *testing.T) {
 // the reader is must say so, or "22:00-02:00" reads as an ordinary evening.
 func TestLocalWindowsFlagACrossedDay(t *testing.T) {
 	s := &RateSchedule{
-		EffectiveAt:    time.Date(2026, 8, 16, 16, 0, 0, 0, time.UTC),
-		PeakWindowsUTC: []Window{{From: "06:00", To: "10:00"}},
-		Peak:           map[string]ModelPrices{"m": {}},
-		OffPeak:        map[string]ModelPrices{"m": {}},
+		EffectiveAt:     time.Date(2026, 8, 16, 16, 0, 0, 0, time.UTC),
+		PeakWindowsUTC:  []Window{{From: "06:00", To: "10:00"}},
+		PeakWeekdaysUTC: []string{"Monday"},
+		Peak:            map[string]ModelPrices{"m": {}},
+		OffPeak:         map[string]ModelPrices{"m": {}},
 	}
 	if err := s.normalise(); err != nil {
 		t.Fatal(err)
@@ -458,13 +518,17 @@ func TestScheduleValidation(t *testing.T) {
 		name     string
 		schedule string
 	}{
-		{"no windows", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[],"peak":{"m":{}},"off_peak":{"m":{}}`},
-		{"malformed window", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"1am","to":"04:00"}],"peak":{"m":{}},"off_peak":{"m":{}}`},
-		{"hour out of range", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"25:00","to":"04:00"}],"peak":{"m":{}},"off_peak":{"m":{}}`},
-		{"empty window", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"01:00","to":"01:00"}],"peak":{"m":{}},"off_peak":{"m":{}}`},
-		{"no effective_at", `"peak_windows_utc":[{"from":"01:00","to":"04:00"}],"peak":{"m":{}},"off_peak":{"m":{}}`},
-		{"peak only", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"01:00","to":"04:00"}],"peak":{"m":{}},"off_peak":{}`},
-		{"model priced at peak only", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"01:00","to":"04:00"}],"peak":{"m":{},"n":{}},"off_peak":{"m":{}}`},
+		{"no windows", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[],"peak_weekdays_utc":["Monday"],"peak":{"m":{}},"off_peak":{"m":{}}`},
+		{"malformed window", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"1am","to":"04:00"}],"peak_weekdays_utc":["Monday"],"peak":{"m":{}},"off_peak":{"m":{}}`},
+		{"hour out of range", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"25:00","to":"04:00"}],"peak_weekdays_utc":["Monday"],"peak":{"m":{}},"off_peak":{"m":{}}`},
+		{"empty window", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"01:00","to":"01:00"}],"peak_weekdays_utc":["Monday"],"peak":{"m":{}},"off_peak":{"m":{}}`},
+		{"no effective_at", `"peak_windows_utc":[{"from":"01:00","to":"04:00"}],"peak_weekdays_utc":["Monday"],"peak":{"m":{}},"off_peak":{"m":{}}`},
+		{"peak only", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"01:00","to":"04:00"}],"peak_weekdays_utc":["Monday"],"peak":{"m":{}},"off_peak":{}`},
+		{"no weekdays", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"01:00","to":"04:00"}],"peak":{"m":{}},"off_peak":{"m":{}}`},
+		{"unknown weekday", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"01:00","to":"04:00"}],"peak_weekdays_utc":["Mon"],"peak":{"m":{}},"off_peak":{"m":{}}`},
+		{"malformed holiday", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"01:00","to":"04:00"}],"peak_weekdays_utc":["Monday"],"off_peak_holidays":[{"name":"x","from":"1 Oct","to":"2026-10-07"}],"peak":{"m":{}},"off_peak":{"m":{}}`},
+		{"holiday ends before it starts", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"01:00","to":"04:00"}],"peak_weekdays_utc":["Monday"],"off_peak_holidays":[{"name":"x","from":"2026-10-07","to":"2026-10-01"}],"peak":{"m":{}},"off_peak":{"m":{}}`},
+		{"model priced at peak only", `"effective_at":"2026-08-16T16:00:00Z","peak_windows_utc":[{"from":"01:00","to":"04:00"}],"peak_weekdays_utc":["Monday"],"peak":{"m":{},"n":{}},"off_peak":{"m":{}}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -501,6 +565,13 @@ func TestRepoTableSchedule(t *testing.T) {
 		s.PeakWindowsUTC[0].From != "01:00" || s.PeakWindowsUTC[0].To != "04:00" ||
 		s.PeakWindowsUTC[1].From != "06:00" || s.PeakWindowsUTC[1].To != "10:00" {
 		t.Errorf("peak windows = %+v, want 01:00-04:00 and 06:00-10:00 UTC", s.PeakWindowsUTC)
+	}
+	if got := strings.Join(s.PeakWeekdaysUTC, ","); got != "Monday,Tuesday,Wednesday,Thursday,Friday" {
+		t.Errorf("peak weekdays = %s, want Monday to Friday", got)
+	}
+	// National Day 2026 starts on a Thursday, inside a window.
+	if s.IsPeak(time.Date(2026, 10, 1, 2, 0, 0, 0, time.UTC)) {
+		t.Error("2026-10-01 02:00Z prices at peak; the shipped table should carry National Day 2026")
 	}
 	for model := range table.Models {
 		if !strings.HasPrefix(model, "deepseek-") {

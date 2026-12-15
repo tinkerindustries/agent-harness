@@ -1,7 +1,7 @@
 ---
 title: Using DeepSeek with Oh My Pi
-source: https://api-docs.deepseek.com/quick_start/agent_integrations/oh_my_pi
-fetched: 2026-09-11
+source: https://github.com/deepseek-ai/awesome-deepseek-agent/blob/main/docs/oh-my-pi.md
+fetched: 2026-12-15
 ---
 
 # Using DeepSeek with Oh My Pi

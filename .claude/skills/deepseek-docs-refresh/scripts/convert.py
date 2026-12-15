@@ -96,7 +96,8 @@ class Converter(HTMLParser):
     def rewrite_img(self, src):
         if not src or src.startswith(("http://", "https://", "data:")):
             return src
-        return os.path.relpath("_img/" + os.path.basename(src), self.relbase or ".")
+        path = src.split("/img/", 1)[1] if "/img/" in src else os.path.basename(src)
+        return os.path.relpath("_img/" + path, self.relbase or ".")
 
     def rewrite(self, href):
         if not href or href.startswith(("http://", "https://", "mailto:", "#")):

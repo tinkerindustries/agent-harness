@@ -1,7 +1,7 @@
 ---
 title: Get User Balance
 source: https://api-docs.deepseek.com/api/get-user-balance
-fetched: 2026-09-11
+fetched: 2026-12-15
 ---
 
 # Get User Balance

@@ -3,12 +3,12 @@
 DeepSeek renamed its flash model on 2026-09-10: `deepseek-v4-flash` is now a
 retired alias for `deepseek-flash` (DeepSeek-V4.1-Flash), which reads images
 natively (docs/DEEPSEEK-VISION.md). DeepSeek's API still serves
-`deepseek-v4-pro` too, unaffected for now, though DeepSeek has said it will
-start routing it to `deepseek-flash` as well from 2026-09-14 — but this
-harness has separately stopped routing `deepseek-v4-pro` at all, so
-`deepseek-flash` is the only model `internal/provider` and `model.default`
-know. Every `deepseek-v4-flash` and `deepseek-v4-pro` below predates both
-changes; nothing in this document has been re-measured since.
+`deepseek-v4-pro` as DeepSeek-V4-Pro-0813, at its own price
+(`third_party/deepseek-docs/quick_start/pricing.md`). This harness does not
+route `deepseek-v4-pro`, so `deepseek-flash` is the only model
+`internal/provider` and `model.default` know. Every `deepseek-v4-flash` and
+`deepseek-v4-pro` below predates both changes; nothing in this document has
+been re-measured since.
 
 ## What DeepSeek recommends
 

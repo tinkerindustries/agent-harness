@@ -1,7 +1,7 @@
 ---
 title: Integrate with Pi
-source: https://api-docs.deepseek.com/quick_start/agent_integrations/pi_mono
-fetched: 2026-09-11
+source: https://github.com/deepseek-ai/awesome-deepseek-agent/blob/main/docs/pi_mono.md
+fetched: 2026-12-15
 ---
 
 # Integrate with Pi
@@ -14,7 +14,7 @@ Pi (pi-mono) is a minimal, aggressively extensible terminal coding harness. It a
 - Run the following command in your terminal to install Pi:
 
 ```bash
-npm install -g @mariozechner/pi-coding-agent
+npm install -g @earendil-works/pi-coding-agent
 ```
 
 - After installation, run the following command. If the version number is displayed, the installation is successful:
@@ -24,7 +24,6 @@ pi --version
 ```
 
 > **Note:** Linux / macOS users can also install via the official script:
->
 > ```bash
 > curl -fsSL https://pi.dev/install.sh | sh
 > ```
@@ -51,6 +50,7 @@ Pi supports custom providers via `models.json`. Add DeepSeek as an OpenAI-compat
           "maxTokens": 384000,
           "input": ["text"],
           "reasoning": true,
+          "thinkingLevelMap": { "minimal": null, "low": null, "medium": null, "high": "high", "xhigh": "max" },
           "cost": {
             "input": 1.74,
             "output": 3.48,
@@ -76,6 +76,7 @@ Pi supports custom providers via `models.json`. Add DeepSeek as an OpenAI-compat
           "maxTokens": 384000,
           "input": ["text"],
           "reasoning": true,
+          "thinkingLevelMap": { "minimal": null, "low": null, "medium": null, "high": "high", "xhigh": "max" },
           "cost": {
             "input": 0.14,
             "output": 0.28,

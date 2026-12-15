@@ -28,7 +28,9 @@ matters because working out whether a diff is real usually means running it
 more than once. `--fetched YYYY-MM-DD` overrides the date stamp.
 
 The writing run also downloads any image a page references that the mirror does
-not have, into `_img/`.
+not have, into `_img/`, keeping any subdirectory it has under the site's `/img/`.
+An image over `IMAGE_CAP` is not kept: the page links it at the site's own
+address, and the writing run removes a local copy that has grown past the cap.
 
 ## The property the whole thing rests on
 
@@ -61,6 +63,15 @@ schema serialiser specifically: it was built to reproduce those two exactly.
   render the docs root, so converting one replaces the announcement the mirror
   holds with a copy of `index.md`. `RETIRED` in `refresh.py` skips them. Add an
   entry there for any other page that starts serving the root.
+- **Pages the sitemap no longer lists** are fetched at their own address
+  rather than dropped silently. One still served is converted and reported
+  `unlisted`. One the site has replaced with a meta-refresh stub is reported
+  `moved`, with its new address, because converting the stub would replace
+  the page with one line saying it moved. When the address is a file on
+  GitHub the page is refreshed from its raw Markdown there (`from_github`),
+  restyled to the converter's conventions so a later diff is a content edit;
+  any other address leaves the page alone. One answering 404 is reported
+  `gone` and left alone. The mirror's README lists the moved and gone pages.
 - **The image token calculator** at the foot of `quick_start/token_usage.md` is
   an interactive widget. The converter reproduces its bare labels; `LOCAL_NOTES`
   in `refresh.py` rewrites them into a note, and re-applies it on every run so a
@@ -69,9 +80,9 @@ schema serialiser specifically: it was built to reproduce those two exactly.
 
 ## After a refresh
 
-Update `third_party/deepseek-docs/README.md`: the `Fetched:` date, the page
-count, the paragraph describing what this refresh found, and the index lists at
-the foot if pages were added.
+Update `third_party/deepseek-docs/README.md`: the `Fetched:` date, the
+paragraph describing what this refresh found, and the index lists at the foot
+if pages were added, moved or gone.
 
 Then check whether anything the repo asserts has gone stale. Pricing lives in
 `configs/prices.json` with its own `captured_at` and is **not** updated by this

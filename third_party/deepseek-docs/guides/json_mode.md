@@ -1,7 +1,7 @@
 ---
 title: JSON Output
 source: https://api-docs.deepseek.com/guides/json_mode
-fetched: 2026-09-11
+fetched: 2026-12-15
 ---
 
 # JSON Output
@@ -17,7 +17,7 @@ To enable JSON Output, users should:
 1. Set the `response_format` parameter to `{'type': 'json_object'}`.
 2. Include the word "json" in the system or user prompt, and provide an example of the desired JSON format to guide the model in outputting valid JSON.
 3. Set the `max_tokens` parameter reasonably to prevent the JSON string from being truncated midway.
-4. **When using the JSON Output feature, the API may occasionally return empty content. We are actively working on optimizing this issue. You can try modifying the prompt to mitigate such problems.**
+4. **When using the JSON Output feature, if the model's output cannot be recognized as JSON, the API replaces the non-JSON content with spaces (`U+0020`). As a result, the returned `content` may contain only spaces (appearing empty, even when `finish_reason` is `stop`). You can try modifying the prompt to mitigate such problems, and handle blank `content` in your code (e.g., retry the request).**
 
 ## Sample Code
 
@@ -54,8 +54,8 @@ response = client.chat.completions.create(
     model="deepseek-flash",
     messages=messages,
     response_format={
-        'type': 'json_object'
-    }
+        'type': 'json_object',
+    },
 )
 
 print(json.loads(response.choices[0].message.content))

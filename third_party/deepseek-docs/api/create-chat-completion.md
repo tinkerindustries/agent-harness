@@ -1,7 +1,7 @@
 ---
 title: Chat Completions API
 source: https://api-docs.deepseek.com/api/create-chat-completion
-fetched: 2026-09-11
+fetched: 2026-12-15
 ---
 
 # Chat Completions API
@@ -20,13 +20,13 @@ Creates a model response for the given chat conversation.
 
 **required**
 
-- `messages` (object[]) **required** — Possible values: >= 1. A list of messages comprising the conversation so far.
+- `messages` (object[]) **required** — Minimum items: 1. A list of messages comprising the conversation so far.
   - *oneOf* — System message
     - `content` (string) **required** — The contents of the system message.
     - `role` (string) **required** — Possible values: [system]. The role of the messages author, in this case `system`.
     - `name` (string) — An optional name for the participant. Provides the model information to differentiate between participants of the same role.
   - *oneOf* — User message
-    - `content` (object) **required** — The contents of the user message. Either a string, or an array of content parts (for image input). See the [Vision guide](../guides/vision.md) for details.
+    - `content` (string | object[]) **required** — The contents of the user message. Either a string, or an array of content parts (for image input). See the [Vision guide](../guides/vision.md) for details.
       - *oneOf* — Text content — string
       - *oneOf* — Array of content parts
         - *oneOf* — Text content part
@@ -50,9 +50,10 @@ Creates a model response for the given chat conversation.
     - `name` (string) — An optional name for the participant. Provides the model information to differentiate between participants of the same role.
     - `prefix` (bool) — (Beta) Set this to `true` to force the model to start its answer by the content of the supplied prefix in this `assistant` message. You must set `base_url="https://api.deepseek.com/beta"` to use this feature.
     - `reasoning_content` (string) **nullable** — (Beta) Used for the thinking mode in the [Chat Prefix Completion](../guides/chat_prefix_completion.md) feature as the input for the CoT in the last assistant message. When using this feature, the `prefix` parameter must be set to `true`.
+    - `server_tool_calls` (object[]) — DeepSeek extension. The `server_tool_calls` of an earlier response, passed back unchanged. See the [Web Tools Guide](../guides/web_tools.md#chat-completions-api).
   - *oneOf* — Tool message
     - `role` (string) **required** — Possible values: [tool]. The role of the messages author, in this case `tool`.
-    - `content` (object) **required** — The contents of the tool message. Either a string, or an array of content parts (for image input). See the [Vision guide](../guides/vision.md) for details.
+    - `content` (string | object[]) **required** — The contents of the tool message. Either a string, or an array of content parts (for image input). See the [Vision guide](../guides/vision.md) for details.
       - *oneOf* — Text content — string
       - *oneOf* — Array of content parts
         - *oneOf* — Text content part
@@ -69,40 +70,52 @@ Creates a model response for the given chat conversation.
           - `file_data` (string) — A base64-encoded data URL of the image (`data:image/jpeg;base64,...`). Mutually exclusive with `file_id`.
           - `filename` (string) — An optional filename. Only valid together with `file_data`.
     - `tool_call_id` (string) **required** — Tool call that this message is responding to.
+  - *oneOf* — Latest reminder message
+    - `role` (string) **required** — Possible values: [latest_reminder]. The role of the messages author, in this case `latest_reminder`.
+    - `content` (string) **required** — `<date>,<weekday>,<location>,<platform>,<language>`, for example `2026-11-11,Wednesday,Singapore,Web,English`.
 - `model` (string) **required** — Possible values: [deepseek-flash, deepseek-v4-pro]. ID of the model to use. Use `deepseek-flash` or `deepseek-v4-pro`.
-- `thinking` (object) **nullable** — Controls the switch between thinking and non-thinking mode.
-  - `type` (string) — Possible values: [enabled, disabled]. Default value: enabled. If set to `enabled`, then use thinking mode. If set to `disabled`, then use non-thinking model.
+- `thinking` (object) **nullable** — Controls the switch between thinking and non-thinking mode. When `thinking` is omitted or `null`, the mode follows `reasoning_effort`; if `reasoning_effort` is also omitted, thinking is enabled. When this object is provided, `type` is required and takes precedence over `reasoning_effort` for selecting the mode.
+  - `type` (string) **required** — Possible values: [enabled, disabled]. If set to `enabled`, then use thinking mode. If set to `disabled`, then use non-thinking model.
 - `reasoning_effort` (string) — Possible values: [none, low, high, max]. Controls the thinking mode toggle and the thinking effort. `none` disables thinking mode; `low` / `high` / `max` enable thinking mode. The default effort is `high`. For compatibility with existing software, `minimal` is accepted and mapped to `low`, and `medium` / `xhigh` are accepted and mapped to `high`.
 - `max_tokens` (integer) **nullable** — The maximum number of tokens that can be generated in the chat completion. The total length of input tokens and generated tokens is limited by the model's context length. The value must be between 1 and 384K (393216). When not set, the default is 8K in non-thinking mode, 64K in thinking mode (128K with `reasoning_effort` set to `max`). Please refer to the [Models & Pricing](../quick_start/pricing.md) page for details.
-- `response_format` (object) **nullable** — An object specifying the format that the model must output. Setting to { "type": "json_object" } enables JSON Output, which guarantees the message the model generates is valid JSON. **Important:** When using JSON Output, you must also instruct the model to produce JSON yourself via a system or user message. Without this, the model may generate an unending stream of whitespace until the generation reaches the token limit, resulting in a long-running and seemingly "stuck" request. Also note that the message content may be partially cut off if finish_reason="length", which indicates the generation exceeded max_tokens or the conversation exceeded the max context length.
-  - `type` (string) — Possible values: [text, json_object]. Default value: text. Must be one of `text` or `json_object`.
-- `stop` (object) **nullable** — Up to 16 sequences where the API will stop generating further tokens.
-  - *oneOf* — MOD1 — string
-  - *oneOf* — MOD2 — string
-- `stream` (boolean) **nullable** — If set, partial message deltas will be sent. Tokens will be sent as data-only server-sent events (SSE) as they become available, with the stream terminated by a `data: [DONE]` message.
-- `stream_options` (object) **nullable** — Options for streaming response. Must be set together with `stream: true`; if `stream` is not set to `true`, the API returns a `400` error.
+- `response_format` (object) **nullable** — An object specifying the format that the model must output. If omitted or `null`, plain text is used. When this object is provided, `type` is required. Setting to { "type": "json_object" } enables JSON Output, which guarantees the message the model generates is valid JSON. **Important:** When using JSON Output, you must also instruct the model to produce JSON yourself via a system or user message. If the model's output cannot be recognized as JSON, the API replaces the non-JSON content with spaces (`U+0020`). As a result, the message content may contain only spaces (appearing empty), even when `finish_reason` is `stop`. Also note that the message content may be partially cut off if finish_reason="length", which indicates the generation exceeded max_tokens or the conversation exceeded the max context length.
+  - `type` (string) **required** — Possible values: [text, json_object]. Must be one of `text` or `json_object`.
+- `stop` (string | string[]) **nullable** — Default value: null. Up to 16 sequences where the API will stop generating further tokens. Each sequence must be a non-empty string of at most 512 bytes (UTF-8 encoded).
+  - *oneOf* — Single stop sequence — string
+  - *oneOf* — Stop sequence list — **Minimum items:** `1`. **Maximum items:** `16`. string
+- `stream` (boolean) **nullable** — Default value: false. If set, partial message deltas will be sent. Tokens will be sent as data-only server-sent events (SSE) as they become available, with the stream terminated by a `data: [DONE]` message.
+- `stream_options` (object) **nullable** — Default value: null. Options for streaming response. Must be set together with `stream: true`; if `stream` is not set to `true`, the API returns a `400` error.
   - `include_usage` (boolean) — If set to `true`, all chunks in the stream will include a `usage` field, whose value is `null` on every chunk except the last one. If omitted or set to `false`, the `usage` field is absent from all chunks except the last one. Either way, the last chunk before the `data: [DONE]` message carries the token usage statistics for the entire request in its `usage` field. Note that no separate usage-only chunk is emitted: the statistics ride on the last content chunk, whose `choices` array always contains exactly one element that carries no new content and a non-null `finish_reason`.
-- `temperature` (number) **nullable** — Possible values: <= 2. Default value: 1. What sampling temperature to use, between 0 and 2. Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic. We generally recommend altering this or `top_p` but not both. Has no effect in thinking mode.
-- `top_p` (number) **nullable** — Possible values: <= 1. Default value: 1. An alternative to sampling with temperature, called nucleus sampling, where the model considers the results of the tokens with top_p probability mass. So 0.1 means only the tokens comprising the top 10% probability mass are considered. The value must be greater than 0 and at most 1. We generally recommend altering this or `temperature` but not both. It takes effect in thinking mode, but values below 0.95 are raised to 0.95; in non-thinking mode it is fixed at 1.0 and the value you pass is ignored.
-- `tools` (object[]) **nullable** — A list of tools the model may call. Currently, only functions are supported as a tool. Use this to provide a list of functions the model may generate JSON inputs for. Tool names must be unique.
-  - `type` (string) **required** — Possible values: [function]. The type of the tool. Currently, only `function` is supported.
-  - `function` (object) **required**
-    - `description` (string) — A description of what the function does, used by the model to choose when and how to call the function.
-    - `name` (string) **required** — The name of the function to be called. Must be a-z, A-Z, 0-9, or contain underscores and dashes, with a maximum length of 128.
-    - `parameters` (object) — The parameters the functions accepts, described as a JSON Schema object. See the [Tool Calls Guide](../guides/tool_calls.md) for examples, and the [JSON Schema reference](https://json-schema.org/understanding-json-schema/) for documentation about the format. Omitting `parameters` defines a function with an empty parameter list.
-      - `property name*` (any) — The parameters the functions accepts, described as a JSON Schema object. See the [Tool Calls Guide](../guides/tool_calls.md) for examples, and the [JSON Schema reference](https://json-schema.org/understanding-json-schema/) for documentation about the format. Omitting `parameters` defines a function with an empty parameter list.
-    - `strict` (boolean) — Default value: false. If set to true, the API will use strict-mode for the tool calls to ensure the output always complies with the function's JSON schema. This is a Beta feature, for more details please refer to [Tool Calls Guide](../guides/tool_calls.md)
-- `tool_choice` (object) **nullable** — Controls which (if any) tool is called by the model. `none` means the model will not call any tool and instead generates a message. `auto` means the model can pick between generating a message or calling one or more tools. `required` means the model must call one or more tools. Specifying a particular tool via `{"type": "function", "function": {"name": "my_function"}}` forces the model to call that tool. `none` is the default when no tools are present. `auto` is the default if tools are present. `required` and named tool choices are not supported in thinking mode; the API returns a `400` error. Disable thinking mode first to use them.
+- `temperature` (number) **nullable** — Possible values: >= 0 and <= 2. Default value: 1. What sampling temperature to use, between 0 and 2. Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic. We generally recommend altering this or `top_p` but not both. Has no effect in thinking mode.
+- `top_p` (number) **nullable** — Possible values: > 0 and <= 1. An alternative to sampling with temperature, called nucleus sampling, where the model considers the results of the tokens with top_p probability mass. So 0.1 means only the tokens comprising the top 10% probability mass are considered. The value must be greater than 0 and at most 1. We generally recommend altering this or `temperature` but not both. The effective value depends on the model and mode:
+- `tools` (object[]) **nullable** — A list of tools the model may call: functions, and the web tools `deepseek_web_search` and `deepseek_read_url` (see the [Web Tools Guide](../guides/web_tools.md#chat-completions-api)). Use functions to provide a list of functions the model may generate JSON inputs for. Tool names must be unique.
+  - *oneOf* — Function tool
+    - `type` (string) **required** — Possible values: [function]. The type of the tool, in this case `function`.
+    - `function` (object) **required**
+      - `description` (string) — A description of what the function does, used by the model to choose when and how to call the function.
+      - `name` (string) **required** — The name of the function to be called. Must be a-z, A-Z, 0-9, or contain underscores and dashes, with a maximum length of 128.
+      - `parameters` (object) — The parameters the functions accepts, described as a JSON Schema object. See the [Tool Calls Guide](../guides/tool_calls.md) for examples, and the [JSON Schema reference](https://json-schema.org/understanding-json-schema/) for documentation about the format. Omitting `parameters` defines a function with an empty parameter list.
+        - `property name*` (any) **nullable**
+      - `strict` (boolean) — Default value: false. If set to `true`, the API will use strict-mode for the tool calls to ensure the output always complies with the function's JSON schema. This is a Beta feature, for more details please refer to [Tool Calls Guide](../guides/tool_calls.md)
+  - *oneOf* — DeepSeek web search tool
+    - `type` (string) **required** — Possible values: [deepseek_web_search]. The type of the tool, in this case `deepseek_web_search`.
+  - *oneOf* — DeepSeek read URL tool
+    - `type` (string) **required** — Possible values: [deepseek_read_url]. The type of the tool, in this case `deepseek_read_url`.
+- `tool_choice` (string | object) **nullable** — Controls which (if any) tool is called by the model. `none` means the model will not call any tool and instead generates a message. `auto` means the model can pick between generating a message or calling one or more tools. `required` means the model must call one or more tools. Specifying a particular tool via `{"type": "function", "function": {"name": "my_function"}}` forces the model to call that tool. `none` is the default when no tools are present. `auto` is the default if tools are present. `required` and named tool choices are not supported in thinking mode; the API returns a `400` error. Disable thinking mode first to use them. With the web tools declared, `required` is treated as `auto`.
   - *oneOf* — ChatCompletionToolChoice — string. **Possible values:** [`none`, `auto`, `required`]
   - *oneOf* — ChatCompletionNamedToolChoice
     - `type` (string) **required** — Possible values: [function]. The type of the tool. Currently, only `function` is supported.
     - `function` (object) **required**
       - `name` (string) **required** — The name of the function to call.
-- `logprobs` (boolean) **nullable** — Whether to return log probabilities of the output tokens or not. If true, returns the log probabilities of each output token returned in the `content` of `message`.
-- `top_logprobs` (integer) **nullable** — Possible values: <= 20. An integer between 0 and 20 specifying the number of most likely tokens to return at each token position, each with an associated log probability. `logprobs` must be set to `true` if this parameter is used.
-- `user_id` **nullable** — A custom user_id. Allowed character set is [a-zA-Z0-9\-_], with a maximum length of 512. Do not include user privacy information in the user_id.
-- `frequency_penalty` **deprecated** — This parameter is no longer supported. It will not take effect if you pass it to the API.
-- `presence_penalty` **deprecated** — This parameter is no longer supported. It will not take effect if you pass it to the API.
+- `safety_check` (object) **nullable** — DeepSeek extension. Set `level` to `high` to turn on basic risk control, which reviews the model input and output. See the [Model Content Safety Guide](../guides/safety.md).
+  - `level` (string) **required** — Possible values: [low, high]. `high`: basic risk control. `low`: the default checks, the same as omitting `safety_check`.
+- `title` (object) **nullable** — DeepSeek extension. Set `{"enabled": true}` to have the response carry a short title for the conversation. See the [Conversation Title Guide](../guides/conversation_title.md).
+  - `enabled` (boolean) **required** — Whether to return a conversation title.
+- `logprobs` (boolean) **nullable** — Default value: false. Whether to return log probabilities of the output tokens or not. If `true`, returns the log probabilities of each output token returned in the `content` of `message`.
+- `top_logprobs` (integer) **nullable** — Possible values: >= 0 and <= 20. Default value: null. An integer between 0 and 20 specifying the number of most likely tokens to return at each token position, each with an associated log probability. `logprobs` must be set to `true` if this parameter is used.
+- `user_id` **nullable** — A custom user_id. We recommend using only ASCII letters, digits, underscores (`_`), and hyphens (`-`). The UTF-8 encoded value must not exceed 512 bytes. Do not include user privacy information in the user_id.
+- `frequency_penalty` **nullable** **deprecated** — This parameter is no longer supported. It will not take effect if you pass it to the API.
+- `presence_penalty` **nullable** **deprecated** — This parameter is no longer supported. It will not take effect if you pass it to the API.
 
 ## Responses
 
@@ -126,6 +139,10 @@ OK, returns a `chat completion object`
         - `name` (string) **required** — The name of the function to call.
         - `arguments` (string) **required** — The arguments to call the function with, as generated by the model in JSON format. Note that the model does not always generate valid JSON, and may hallucinate parameters not defined by your function schema. Validate the arguments in your code before calling your function.
     - `role` (string) **required** — Possible values: [assistant]. The role of the author of this message.
+    - `annotations` (object[]) — With the web tools. The citations in `content`. See [Web Tools - Citations](../guides/web_tools.md#citations).
+    - `server_tool_calls` (object[]) — DeepSeek extension. With the web tools. The server-side tool calls of this response, one entry per step; pass it back unchanged in the next request. See the [Web Tools Guide](../guides/web_tools.md#chat-completions-api).
+    - `title` (string) — DeepSeek extension. The conversation title, returned when `title.enabled` is `true`. See the [Conversation Title Guide](../guides/conversation_title.md).
+    - `refusal` (string) — Names the blocked images when images in the request fail the model content safety review. See the [Model Content Safety Guide](../guides/safety.md#handling-refusals).
   - `logprobs` (object) **nullable** **required** — Log probability information for the choice.
     - `content` (object[]) **nullable** **required** — A list of message content tokens with log probability information.
       - `token` (string) **required** — The token.
@@ -157,37 +174,42 @@ OK, returns a `chat completion object`
   - `total_tokens` (integer) **required** — Total number of tokens used in the request (prompt + completion).
   - `completion_tokens_details` (object) — Breakdown of tokens used in a completion.
     - `reasoning_tokens` (integer) — Tokens generated by the model for reasoning.
+    - `safety_tokens` (integer) — Possible values: >= 0. DeepSeek extension. Tokens of the safety review, already included in `completion_tokens`. Present only when `safety_check` is `high`.
+  - `server_tool_use` (object) — With the web tools. The numbers of searches and fetches; omitted when all counts are zero. See the [Web Tools Guide](../guides/web_tools.md#chat-completions-api).
+    - `tool_search` (integer) — Possible values: >= 0. Number of searches, excluding image searches.
+    - `tool_fetch` (integer) — Possible values: >= 0. Number of page fetches.
+    - `tool_image_search` (integer) — Possible values: >= 0. Number of image searches.
 
 **Example**
 
 ```json
 {
-  "id": "930c60df-bf64-41c9-a88e-3ec75f81e00e",
+  "id": "88beaa90-17fd-45fc-939c-2ef75e2d913c",
+  "object": "chat.completion",
+  "created": 1793084842,
+  "model": "deepseek-flash",
   "choices": [
     {
-      "finish_reason": "stop",
       "index": 0,
       "message": {
-        "content": "Hello! How can I help you today?",
-        "role": "assistant"
+        "role": "assistant",
+        "content": "Hello! 👋 How can I help you today?"
       },
-      "logprobs": null
+      "logprobs": null,
+      "finish_reason": "stop"
     }
   ],
-  "created": 1705651092,
-  "model": "deepseek-flash",
-  "object": "chat.completion",
-  "system_fingerprint": "fp_7a09fdf9c2",
   "usage": {
-    "completion_tokens": 10,
-    "prompt_tokens": 16,
-    "total_tokens": 26,
+    "prompt_tokens": 7,
+    "completion_tokens": 11,
+    "total_tokens": 18,
     "prompt_tokens_details": {
       "cached_tokens": 0
     },
     "prompt_cache_hit_tokens": 0,
-    "prompt_cache_miss_tokens": 16
-  }
+    "prompt_cache_miss_tokens": 7
+  },
+  "system_fingerprint": "e72d3c7f663d3e1383b00b3884cb4501"
 }
 ```
 
@@ -210,6 +232,11 @@ OK, returns a streamed sequence of `chat completion chunk` objects
       - `function` (object)
         - `name` (string) — The name of the function to call.
         - `arguments` (string) — The arguments to call the function with, as generated by the model in JSON format. Note that the model does not always generate valid JSON, and may hallucinate parameters not defined by your function schema. Validate the arguments in your code before calling your function.
+    - `annotations` (object[]) — With the web tools. The citations in `content`. See [Web Tools - Citations](../guides/web_tools.md#citations). In streaming, sent once in the last chunk.
+    - `server_tool_calls` (object[]) — DeepSeek extension. With the web tools. The server-side tool calls of this response, one entry per step; pass it back unchanged in the next request. See the [Web Tools Guide](../guides/web_tools.md#chat-completions-api). In streaming, sent once in the last chunk.
+    - `title` (string) — DeepSeek extension. The conversation title, returned when `title.enabled` is `true`. See the [Conversation Title Guide](../guides/conversation_title.md). In streaming, sent once in the last chunk.
+    - `refusal` (string) — Names the blocked images when images in the request fail the model content safety review. See the [Model Content Safety Guide](../guides/safety.md#handling-refusals). In streaming, sent once in the last chunk.
+  - `server_tool_event` (object) — DeepSeek extension. With the web tools. The progress of a server-side tool call; a chunk carries at most one event. See the [Web Tools Guide](../guides/web_tools.md#chat-completions-api).
   - `logprobs` (object) **nullable** — Log probability information for the choice.
     - `content` (object[]) **nullable** **required** — A list of message content tokens with log probability information.
       - `token` (string) **required** — The token.
@@ -237,27 +264,29 @@ OK, returns a streamed sequence of `chat completion chunk` objects
 **Example**
 
 ```json
-data: {"id": "1f633d8bfc032625086f14113c411638", "choices": [{"index": 0, "delta": {"content": "", "role": "assistant"}, "finish_reason": null, "logprobs": null}], "created": 1718345013, "model": "deepseek-flash", "system_fingerprint": "fp_a49d71b8a1", "object": "chat.completion.chunk"}
+data: {"id":"071f229d-daa0-4557-a580-106a22e8df73","object":"chat.completion.chunk","created":1793084907,"model":"deepseek-flash","system_fingerprint":"e72d3c7f663d3e1383b00b3884cb4501","choices":[{"index":0,"delta":{"role":"assistant","content":""},"logprobs":null,"finish_reason":null}],"usage":null}
 
-data: {"choices": [{"delta": {"content": "Hello", "role": "assistant"}, "finish_reason": null, "index": 0, "logprobs": null}], "created": 1718345013, "id": "1f633d8bfc032625086f14113c411638", "model": "deepseek-flash", "object": "chat.completion.chunk", "system_fingerprint": "fp_a49d71b8a1"}
+data: {"id":"071f229d-daa0-4557-a580-106a22e8df73","object":"chat.completion.chunk","created":1793084907,"model":"deepseek-flash","system_fingerprint":"e72d3c7f663d3e1383b00b3884cb4501","choices":[{"index":0,"delta":{"content":"Hello"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-data: {"choices": [{"delta": {"content": "!", "role": "assistant"}, "finish_reason": null, "index": 0, "logprobs": null}], "created": 1718345013, "id": "1f633d8bfc032625086f14113c411638", "model": "deepseek-flash", "object": "chat.completion.chunk", "system_fingerprint": "fp_a49d71b8a1"}
+data: {"id":"071f229d-daa0-4557-a580-106a22e8df73","object":"chat.completion.chunk","created":1793084907,"model":"deepseek-flash","system_fingerprint":"e72d3c7f663d3e1383b00b3884cb4501","choices":[{"index":0,"delta":{"content":"!"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-data: {"choices": [{"delta": {"content": " How", "role": "assistant"}, "finish_reason": null, "index": 0, "logprobs": null}], "created": 1718345013, "id": "1f633d8bfc032625086f14113c411638", "model": "deepseek-flash", "object": "chat.completion.chunk", "system_fingerprint": "fp_a49d71b8a1"}
+data: {"id":"071f229d-daa0-4557-a580-106a22e8df73","object":"chat.completion.chunk","created":1793084907,"model":"deepseek-flash","system_fingerprint":"e72d3c7f663d3e1383b00b3884cb4501","choices":[{"index":0,"delta":{"content":" 👋"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-data: {"choices": [{"delta": {"content": " can", "role": "assistant"}, "finish_reason": null, "index": 0, "logprobs": null}], "created": 1718345013, "id": "1f633d8bfc032625086f14113c411638", "model": "deepseek-flash", "object": "chat.completion.chunk", "system_fingerprint": "fp_a49d71b8a1"}
+data: {"id":"071f229d-daa0-4557-a580-106a22e8df73","object":"chat.completion.chunk","created":1793084907,"model":"deepseek-flash","system_fingerprint":"e72d3c7f663d3e1383b00b3884cb4501","choices":[{"index":0,"delta":{"content":" How"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-data: {"choices": [{"delta": {"content": " I", "role": "assistant"}, "finish_reason": null, "index": 0, "logprobs": null}], "created": 1718345013, "id": "1f633d8bfc032625086f14113c411638", "model": "deepseek-flash", "object": "chat.completion.chunk", "system_fingerprint": "fp_a49d71b8a1"}
+data: {"id":"071f229d-daa0-4557-a580-106a22e8df73","object":"chat.completion.chunk","created":1793084907,"model":"deepseek-flash","system_fingerprint":"e72d3c7f663d3e1383b00b3884cb4501","choices":[{"index":0,"delta":{"content":" can"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-data: {"choices": [{"delta": {"content": " assist", "role": "assistant"}, "finish_reason": null, "index": 0, "logprobs": null}], "created": 1718345013, "id": "1f633d8bfc032625086f14113c411638", "model": "deepseek-flash", "object": "chat.completion.chunk", "system_fingerprint": "fp_a49d71b8a1"}
+data: {"id":"071f229d-daa0-4557-a580-106a22e8df73","object":"chat.completion.chunk","created":1793084907,"model":"deepseek-flash","system_fingerprint":"e72d3c7f663d3e1383b00b3884cb4501","choices":[{"index":0,"delta":{"content":" I"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-data: {"choices": [{"delta": {"content": " you", "role": "assistant"}, "finish_reason": null, "index": 0, "logprobs": null}], "created": 1718345013, "id": "1f633d8bfc032625086f14113c411638", "model": "deepseek-flash", "object": "chat.completion.chunk", "system_fingerprint": "fp_a49d71b8a1"}
+data: {"id":"071f229d-daa0-4557-a580-106a22e8df73","object":"chat.completion.chunk","created":1793084907,"model":"deepseek-flash","system_fingerprint":"e72d3c7f663d3e1383b00b3884cb4501","choices":[{"index":0,"delta":{"content":" help"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-data: {"choices": [{"delta": {"content": " today", "role": "assistant"}, "finish_reason": null, "index": 0, "logprobs": null}], "created": 1718345013, "id": "1f633d8bfc032625086f14113c411638", "model": "deepseek-flash", "object": "chat.completion.chunk", "system_fingerprint": "fp_a49d71b8a1"}
+data: {"id":"071f229d-daa0-4557-a580-106a22e8df73","object":"chat.completion.chunk","created":1793084907,"model":"deepseek-flash","system_fingerprint":"e72d3c7f663d3e1383b00b3884cb4501","choices":[{"index":0,"delta":{"content":" you"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-data: {"choices": [{"delta": {"content": "?", "role": "assistant"}, "finish_reason": null, "index": 0, "logprobs": null}], "created": 1718345013, "id": "1f633d8bfc032625086f14113c411638", "model": "deepseek-flash", "object": "chat.completion.chunk", "system_fingerprint": "fp_a49d71b8a1"}
+data: {"id":"071f229d-daa0-4557-a580-106a22e8df73","object":"chat.completion.chunk","created":1793084907,"model":"deepseek-flash","system_fingerprint":"e72d3c7f663d3e1383b00b3884cb4501","choices":[{"index":0,"delta":{"content":" today"},"logprobs":null,"finish_reason":null}],"usage":null}
 
-data: {"choices": [{"delta": {"content": "", "role": null}, "finish_reason": "stop", "index": 0, "logprobs": null}], "created": 1718345013, "id": "1f633d8bfc032625086f14113c411638", "model": "deepseek-flash", "object": "chat.completion.chunk", "system_fingerprint": "fp_a49d71b8a1", "usage": {"completion_tokens": 9, "prompt_tokens": 17, "total_tokens": 26, "prompt_tokens_details": {"cached_tokens": 0}, "prompt_cache_hit_tokens": 0, "prompt_cache_miss_tokens": 17}}
+data: {"id":"071f229d-daa0-4557-a580-106a22e8df73","object":"chat.completion.chunk","created":1793084907,"model":"deepseek-flash","system_fingerprint":"e72d3c7f663d3e1383b00b3884cb4501","choices":[{"index":0,"delta":{"content":"?"},"logprobs":null,"finish_reason":null}],"usage":null}
+
+data: {"id":"071f229d-daa0-4557-a580-106a22e8df73","object":"chat.completion.chunk","created":1793084907,"model":"deepseek-flash","system_fingerprint":"e72d3c7f663d3e1383b00b3884cb4501","choices":[{"index":0,"delta":{"content":""},"logprobs":null,"finish_reason":"stop"}],"usage":{"prompt_tokens":7,"completion_tokens":11,"total_tokens":18,"prompt_tokens_details":{"cached_tokens":0},"prompt_cache_hit_tokens":0,"prompt_cache_miss_tokens":7}}
 
 data: [DONE]
 ```

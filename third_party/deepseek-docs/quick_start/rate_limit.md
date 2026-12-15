@@ -1,7 +1,7 @@
 ---
 title: Rate Limit & Isolation
 source: https://api-docs.deepseek.com/quick_start/rate_limit
-fetched: 2026-09-11
+fetched: 2026-12-15
 ---
 
 # Rate Limit & Isolation
@@ -35,7 +35,7 @@ You can pass the `user_id` parameter to the API to achieve fine-grained manageme
 
 ### Setting user_id
 
-The `user_id` parameter must be a string matching the regex `[a-zA-Z0-9\-_]+`, with a maximum length of 512. Do not include user privacy information in `user_id`.
+The `user_id` parameter is a string. We recommend using only ASCII letters, digits, underscores (`_`), and hyphens (`-`). The UTF-8 encoded value must not exceed 512 bytes. Do not include user privacy information in `user_id`.
 
 You can set the `user_id` parameter in the following ways:
 
@@ -46,7 +46,7 @@ HTTP request body:
 ```json
 {
     "model": "deepseek-flash",
-    "messages": {"role": "user", "content": "Hello!"},
+    "messages": [{"role": "user", "content": "Hello!"}],
     "user_id": "your_user_id"
 }
 ```
@@ -57,7 +57,7 @@ If you are using the OpenAI SDK, you need to place the `user_id` parameter under
 response = client.chat.completions.create(
     model="deepseek-flash",
     messages=[{"role": "user", "content": "Hello!"}],
-    extra_body={"user_id": "your_user_id"}
+    extra_body={"user_id": "your_user_id"},
 )
 ```
 
@@ -68,7 +68,7 @@ HTTP request body:
 ```json
 {
     "model": "deepseek-flash",
-    "messages": {"role": "user", "content": "Hello!"},
+    "messages": [{"role": "user", "content": "Hello!"}],
     "metadata": {"user_id": "your_user_id"},
     "max_tokens": 1024
 }
@@ -81,7 +81,7 @@ message = client.messages.create(
     model="deepseek-flash",
     messages=[{"role": "user", "type": "text", "content": "Hello!"}],
     metadata={"user_id": "your_user_id"},
-    max_tokens=1024
+    max_tokens=1024,
 )
 ```
 

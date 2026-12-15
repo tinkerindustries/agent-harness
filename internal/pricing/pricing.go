@@ -102,20 +102,61 @@ func (w Window) contains(minuteOfDay int) bool {
 // are DeepSeek's to change, and a schedule change that needed a Go release
 // to take effect would mean the harness bills its own figures wrong until
 // someone noticed.
+//
+// The windows apply only on PeakWeekdaysUTC, and not on any day in
+// OffPeakHolidays: DeepSeek bills weekends and Chinese public holidays at
+// the off-peak rate around the clock.
 type RateSchedule struct {
-	EffectiveAt    time.Time              `json:"effective_at"`
-	PeakWindowsUTC []Window               `json:"peak_windows_utc"`
-	Note           string                 `json:"note,omitempty"`
-	Peak           map[string]ModelPrices `json:"peak"`
-	OffPeak        map[string]ModelPrices `json:"off_peak"`
+	EffectiveAt     time.Time              `json:"effective_at"`
+	PeakWindowsUTC  []Window               `json:"peak_windows_utc"`
+	PeakWeekdaysUTC []string               `json:"peak_weekdays_utc"`
+	OffPeakHolidays []Holiday              `json:"off_peak_holidays,omitempty"`
+	Note            string                 `json:"note,omitempty"`
+	Peak            map[string]ModelPrices `json:"peak"`
+	OffPeak         map[string]ModelPrices `json:"off_peak"`
+
+	// Parsed once by Load, like Window's minutes.
+	peakDays map[time.Weekday]bool
 }
 
-// IsPeak answers whether at falls in one of the peak windows. The windows
-// are UTC because DeepSeek states them in UTC; at is converted rather than
-// assumed, so a caller holding a local time gets the right answer instead of
-// a plausible one.
+// Holiday is one Chinese public holiday, From to To inclusive, both
+// "YYYY-MM-DD". The dates are calendar days in China Standard Time, because
+// that is where the holiday is observed.
+type Holiday struct {
+	Name string `json:"name"`
+	From string `json:"from"`
+	To   string `json:"to"`
+
+	from time.Time
+	to   time.Time
+}
+
+// chinaStandardTime is UTC+8 with no daylight saving. A fixed zone rather
+// than time.LoadLocation, so pricing does not depend on the host carrying a
+// tz database.
+var chinaStandardTime = time.FixedZone("CST", 8*60*60)
+
+func (h Holiday) contains(at time.Time) bool {
+	c := at.In(chinaStandardTime)
+	day := time.Date(c.Year(), c.Month(), c.Day(), 0, 0, 0, 0, chinaStandardTime)
+	return !day.Before(h.from) && !day.After(h.to)
+}
+
+// IsPeak answers whether at falls in one of the peak windows on a peak
+// weekday that is not a holiday. The windows and weekdays are UTC because
+// DeepSeek states them in UTC; at is converted rather than assumed, so a
+// caller holding a local time gets the right answer instead of a plausible
+// one.
 func (s *RateSchedule) IsPeak(at time.Time) bool {
 	u := at.UTC()
+	if !s.peakDays[u.Weekday()] {
+		return false
+	}
+	for _, h := range s.OffPeakHolidays {
+		if h.contains(u) {
+			return false
+		}
+	}
 	minuteOfDay := u.Hour()*60 + u.Minute()
 	for _, w := range s.PeakWindowsUTC {
 		if w.contains(minuteOfDay) {
@@ -229,6 +270,32 @@ func (s *RateSchedule) normalise() error {
 		}
 		w.fromMin, w.toMin = from, to
 	}
+	if len(s.PeakWeekdaysUTC) == 0 {
+		return fmt.Errorf("rate_schedule has no peak_weekdays_utc: with none, every day would price off-peak")
+	}
+	s.peakDays = make(map[time.Weekday]bool, len(s.PeakWeekdaysUTC))
+	for _, name := range s.PeakWeekdaysUTC {
+		d, ok := weekdayNamed(name)
+		if !ok {
+			return fmt.Errorf("rate_schedule peak_weekdays_utc: %q is not a weekday name", name)
+		}
+		s.peakDays[d] = true
+	}
+	for i := range s.OffPeakHolidays {
+		h := &s.OffPeakHolidays[i]
+		from, err := time.ParseInLocation("2006-01-02", h.From, chinaStandardTime)
+		if err != nil {
+			return fmt.Errorf("rate_schedule holiday %d (%s): from: %w", i, h.Name, err)
+		}
+		to, err := time.ParseInLocation("2006-01-02", h.To, chinaStandardTime)
+		if err != nil {
+			return fmt.Errorf("rate_schedule holiday %d (%s): to: %w", i, h.Name, err)
+		}
+		if to.Before(from) {
+			return fmt.Errorf("rate_schedule holiday %d (%s) ends before it starts", i, h.Name)
+		}
+		h.from, h.to = from, to
+	}
 	if len(s.Peak) == 0 || len(s.OffPeak) == 0 {
 		return fmt.Errorf("rate_schedule needs both peak and off_peak rates")
 	}
@@ -246,6 +313,15 @@ func (s *RateSchedule) normalise() error {
 		}
 	}
 	return nil
+}
+
+func weekdayNamed(name string) (time.Weekday, bool) {
+	for d := time.Sunday; d <= time.Saturday; d++ {
+		if strings.EqualFold(d.String(), name) {
+			return d, true
+		}
+	}
+	return 0, false
 }
 
 func parseHHMM(s string) (int, error) {
