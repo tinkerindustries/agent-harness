@@ -1,7 +1,7 @@
 ---
 title: Token & Token Usage
 source: https://api-docs.deepseek.com/quick_start/token_usage
-fetched: 2026-09-11
+fetched: 2026-12-15
 ---
 
 # Token & Token Usage
@@ -17,7 +17,7 @@ However, due to the different tokenization methods used by different models, the
 
 ## Calculate token usage offline
 
-You can run the demo tokenizer code in the following zip package to calculate the token usage for your intput/output.
+You can run the demo tokenizer code in the following zip package to calculate the token usage for your input/output.
 
 [deepseek_tokenizer.zip](https://cdn.deepseek.com/api-docs/deepseek_v4_tokenizer.zip)
 

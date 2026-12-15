@@ -1,7 +1,7 @@
 ---
 title: List Files
 source: https://api-docs.deepseek.com/api/list-files
-fetched: 2026-09-11
+fetched: 2026-12-15
 ---
 
 # List Files
@@ -19,13 +19,13 @@ Returns a list of files that belong to the user, with cursor-based pagination.
 ### Schema
 
 - `object` (string) **required** — Possible values: [list]. The object type, which is always `list`.
-- `data` (object[]) **required** — The list of file objects.
+- `data` (object[]) **required** — The list of file objects. Describes a file that has been uploaded to the Files API. A file uploaded with an OCR purpose is returned only after parsing succeeds.
   - `id` (string) **required** — The file identifier, of the form `file-api-...`, which can be referenced in chat completion requests.
   - `object` (string) **required** — Possible values: [file]. The object type, which is always `file`.
   - `bytes` (integer) **required** — The size of the file in bytes.
   - `created_at` (integer) **required** — The Unix timestamp (in seconds) of when the file was created.
   - `filename` (string) **required** — The name of the file.
-  - `purpose` (string) **required** — Possible values: [user_data]. The intended purpose of the file.
+  - `purpose` (string) **required** — Possible values: [user_data, text_recognition, rich_layout_recognition]. The intended purpose of the file.
   - `expires_at` (integer) — The Unix timestamp (in seconds) of when the file expires. Only present when an expiration was set at upload time.
 - `first_id` (string) — The ID of the first file in the list. Useful as a pagination cursor.
 - `last_id` (string) — The ID of the last file in the list. Useful as a pagination cursor.
@@ -40,13 +40,13 @@ OK, returns a list of `file object`.
 **Schema**
 
 - `object` (string) **required** — Possible values: [list]. The object type, which is always `list`.
-- `data` (object[]) **required** — The list of file objects.
+- `data` (object[]) **required** — The list of file objects. Describes a file that has been uploaded to the Files API. A file uploaded with an OCR purpose is returned only after parsing succeeds.
   - `id` (string) **required** — The file identifier, of the form `file-api-...`, which can be referenced in chat completion requests.
   - `object` (string) **required** — Possible values: [file]. The object type, which is always `file`.
   - `bytes` (integer) **required** — The size of the file in bytes.
   - `created_at` (integer) **required** — The Unix timestamp (in seconds) of when the file was created.
   - `filename` (string) **required** — The name of the file.
-  - `purpose` (string) **required** — Possible values: [user_data]. The intended purpose of the file.
+  - `purpose` (string) **required** — Possible values: [user_data, text_recognition, rich_layout_recognition]. The intended purpose of the file.
   - `expires_at` (integer) — The Unix timestamp (in seconds) of when the file expires. Only present when an expiration was set at upload time.
 - `first_id` (string) — The ID of the first file in the list. Useful as a pagination cursor.
 - `last_id` (string) — The ID of the last file in the list. Useful as a pagination cursor.

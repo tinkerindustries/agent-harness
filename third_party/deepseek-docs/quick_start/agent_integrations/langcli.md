@@ -1,7 +1,7 @@
 ---
 title: Integrate with Langcli
-source: https://api-docs.deepseek.com/quick_start/agent_integrations/langcli
-fetched: 2026-09-11
+source: https://github.com/deepseek-ai/awesome-deepseek-agent/blob/main/docs/langcli.md
+fetched: 2026-12-15
 ---
 
 # Integrate with Langcli

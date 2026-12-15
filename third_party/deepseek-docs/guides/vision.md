@@ -1,7 +1,7 @@
 ---
 title: Vision
 source: https://api-docs.deepseek.com/guides/vision
-fetched: 2026-09-11
+fetched: 2026-12-15
 ---
 
 # Vision
@@ -15,8 +15,6 @@ Supported image formats: **JPEG, PNG, GIF, and WebP**. The format is detected fr
 ## Sending Images
 
 There are three ways to provide an image to the model. All of them use the standard OpenAI-compatible Chat Completions format, where `content` is an array of blocks instead of a plain string. The same three methods are also available in the [Responses API](responses_api.md#image-input), where images are carried in `input_image` content parts.
-
-The `base_url` for the examples below is `https://api.deepseek.com`.
 
 ### 1. Base64-encoded image (inline)
 
@@ -43,7 +41,7 @@ response = client.chat.completions.create(
                     "image_url": {"url": f"data:image/jpeg;base64,{b64}"},
                 },
             ],
-        }
+        },
     ],
 )
 print(response.choices[0].message.content)
@@ -84,7 +82,7 @@ response = client.chat.completions.create(
                     "image_url": {"url": "https://example.com/image.jpg"},
                 },
             ],
-        }
+        },
     ],
 )
 print(response.choices[0].message.content)
@@ -106,7 +104,7 @@ response = client.chat.completions.create(
                 {"type": "text", "text": "What is in this image?"},
                 {"type": "file", "file_id": "file-api-xxxxxxxxxxxxxxxx"},
             ],
-        }
+        },
     ],
 )
 print(response.choices[0].message.content)
@@ -188,7 +186,9 @@ For storage and upload quotas of files uploaded via the Files API, see [Files AP
 
 ## Restrictions
 
-- Images are supported in `user` messages only. Images in `system` or `assistant` messages return a `400` error.
+- Images are supported in `user`, `system` and `tool` messages. Images in `assistant` messages return a `400` error.
+
+With [model content safety](safety.md) enabled, images sent to the model are reviewed. If an image does not pass, the response ends with a refusal that names the blocked images; see [Handling Refusals](safety.md#handling-refusals).
 
 ---
 
@@ -220,7 +220,7 @@ message = client.messages.create(
                     },
                 },
             ],
-        }
+        },
     ],
 )
 print(message.content)
@@ -250,7 +250,7 @@ response = client.responses.create(
                 {"type": "input_text", "text": "What is in this image?"},
                 {"type": "input_image", "image_url": "https://example.com/image.jpg", "detail": "low"},
             ],
-        }
+        },
     ],
 )
 print(response.output_text)
@@ -258,4 +258,4 @@ print(response.output_text)
 
 The `input_image` part supports a `detail` field with the same semantics as above (`low` / `high` / `original` / `auto`). `detail` is ignored when the image is provided via `file_id`, and `image_url` and `file_id` are mutually exclusive.
 
-For field semantics, restrictions (images in `system` / `assistant` messages are rejected with a `400` error), and tool-output images, see the [Responses API guide](responses_api.md#image-input).
+For field semantics, restrictions (images in `assistant` messages are rejected with a `400` error), and tool-output images, see the [Responses API guide](responses_api.md#image-input).

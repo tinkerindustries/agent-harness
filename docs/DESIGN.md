@@ -526,9 +526,14 @@ to $1.98/M off-peak and $3.96/M at peak, and cache hits rise six to twelve fold
 on both models. `quick_start/pricing.md` carries both tables.
 
 The table carries the split as a `rate_schedule` block: an `effective_at`, the
-peak windows, and a peak/off-peak rate pair per model. Before `effective_at` the
+peak windows, the weekdays they apply on, the Chinese public holidays they do
+not apply on, and a peak/off-peak rate pair per model. Before `effective_at` the
 flat rates apply; from it, a model the schedule names is priced by the window
-its request fell in. A model in neither half — every Gemini and Kimi entry —
+its request fell in. DeepSeek bills weekends and Chinese public holidays
+off-peak around the clock. The weekdays are UTC, like the windows. A holiday is
+a calendar day in China Standard Time, where it is observed. The holiday list
+comes from the State Council's annual notice, published each November, and the
+next year's has to be added by hand. A model in neither half — every Gemini and Kimi entry —
 keeps its flat rate, because those providers do not do this.
 
 Two decisions inside that are worth stating.
@@ -538,8 +543,9 @@ same reason the rates are, and a schedule change that needed a Go release to
 take effect would mean the harness billed its own figures wrong until somebody
 noticed. The failure mode is quiet in a particular way: a schedule that never
 matches prices every hour off-peak and simply looks like a cheap week. So the
-loader validates the block rather than tolerating it — an unparseable window, a
-missing half, or a model priced in one half and not the other is a load error.
+loader validates the block rather than tolerating it — an unparseable window, no
+peak weekdays, a malformed holiday, a missing half, or a model priced in one
+half and not the other is a load error.
 
 **The clock is UTC and takes an instant from the caller.** UTC because that is
 what DeepSeek bills on; an operator's own timezone changes nothing about what a

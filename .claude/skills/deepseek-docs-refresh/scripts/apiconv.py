@@ -13,7 +13,14 @@ def inline(node, relbase):
     conv.feed(node.decode())
     text = conv.render().strip()
     text = re.sub(r"^#+\s*", "", text)
-    return re.sub(r"\s*\n\s*", " ", text).strip()
+    text = re.sub(r"\s*\n\s*", " ", text).strip()
+    return ENUM_LIST.sub(r"\1[\2]", text)
+
+
+# The site renders an enum as a bare run of code spans after "Possible
+# values:". The mirror brackets it, so an enum reads apart from a bound such
+# as `>= 0`, which stays bare.
+ENUM_LIST = re.compile(r"(\*\*Possible values:\*\* )(`[^`<>][^`]*`(?:, `[^`]*`)*)")
 
 
 def paragraphs(node, relbase):
@@ -99,8 +106,9 @@ def descriptions(item, relbase):
         text = inline(p, relbase)
         if not text or text in DECORATION:
             continue
-        text = re.sub(r"\*\*(Possible values|Default value|Example):\*\*", r"\1:", text)
-        if text.startswith(("Possible values:", "Default value:")):
+        text = re.sub(r"\*\*(Possible values|Default value|Example|Minimum items|Maximum items):\*\*",
+                      r"\1:", text)
+        if text.startswith(("Possible values:", "Default value:", "Minimum items:", "Maximum items:")):
             text = re.sub(r"`([^`]*)`", r"\1", text)
         parts.append(text)
     return parts

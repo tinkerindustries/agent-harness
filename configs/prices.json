@@ -1,12 +1,29 @@
 {
-  "captured_at": "2026-09-11",
+  "captured_at": "2026-12-15",
   "source": "https://api-docs.deepseek.com/quick_start/pricing",
   "rate_schedule": {
     "effective_at": "2026-08-16T16:00:00Z",
-    "note": "DeepSeek splits billing into peak and off-peak from effective_at; off-peak is half the peak rate. Before effective_at the flat models rates below apply. A model absent from both maps here — every Gemini and Kimi entry — bills its flat rate around the clock. The windows are UTC because that is the clock DeepSeek bills on; at UTC+10 they fall at 11:00-14:00 and 16:00-20:00, which is most of an Australian working day. DeepSeek cut deepseek-flash's rates on 2026-09-10 when it replaced deepseek-v4-flash with DeepSeek-V4.1-Flash. deepseek-v4-pro's entry was dropped from this table when this harness stopped routing it. Verified against the live pricing page on 2026-09-11. docs/DESIGN.md section 4.9.",
+    "note": "DeepSeek splits billing into peak and off-peak from effective_at; off-peak is half the peak rate. Before effective_at the flat models rates below apply. A model absent from both maps here — every Gemini and Kimi entry — bills its flat rate around the clock. The windows are UTC because that is the clock DeepSeek bills on; at UTC+10 they fall at 11:00-14:00 and 16:00-20:00, which is most of an Australian working day. DeepSeek cut deepseek-flash's rates on 2026-09-10 when it replaced deepseek-v4-flash with DeepSeek-V4.1-Flash. deepseek-v4-pro's entry was dropped from this table when this harness stopped routing it. Peak applies Monday to Friday UTC only; weekends and Chinese public holidays bill off-peak around the clock. off_peak_holidays lists the holidays from the State Council's annual notices, as China Standard Time calendar days, and needs the next year's notice added each November when it is published. Verified against the live pricing page on 2026-12-15. docs/DESIGN.md section 4.9.",
     "peak_windows_utc": [
       { "from": "01:00", "to": "04:00" },
       { "from": "06:00", "to": "10:00" }
+    ],
+    "peak_weekdays_utc": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    "off_peak_holidays": [
+      { "name": "New Year's Day 2026", "from": "2026-01-01", "to": "2026-01-03" },
+      { "name": "Spring Festival 2026", "from": "2026-02-15", "to": "2026-02-23" },
+      { "name": "Qingming 2026", "from": "2026-04-04", "to": "2026-04-06" },
+      { "name": "Labour Day 2026", "from": "2026-05-01", "to": "2026-05-05" },
+      { "name": "Dragon Boat 2026", "from": "2026-06-19", "to": "2026-06-21" },
+      { "name": "Mid-Autumn 2026", "from": "2026-09-25", "to": "2026-09-27" },
+      { "name": "National Day 2026", "from": "2026-10-01", "to": "2026-10-07" },
+      { "name": "New Year's Day 2027", "from": "2027-01-01", "to": "2027-01-03" },
+      { "name": "Spring Festival 2027", "from": "2027-02-05", "to": "2027-02-13" },
+      { "name": "Qingming 2027", "from": "2027-04-03", "to": "2027-04-05" },
+      { "name": "Labour Day 2027", "from": "2027-05-01", "to": "2027-05-05" },
+      { "name": "Dragon Boat 2027", "from": "2027-06-09", "to": "2027-06-09" },
+      { "name": "Mid-Autumn 2027", "from": "2027-09-15", "to": "2027-09-15" },
+      { "name": "National Day 2027", "from": "2027-10-01", "to": "2027-10-07" }
     ],
     "peak": {
       "deepseek-flash": {

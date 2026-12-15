@@ -1,7 +1,7 @@
 ---
 title: Retrieve File
 source: https://api-docs.deepseek.com/api/retrieve-file
-fetched: 2026-09-11
+fetched: 2026-12-15
 ---
 
 # Retrieve File
@@ -23,7 +23,7 @@ Returns information about a specific file.
 - `bytes` (integer) **required** — The size of the file in bytes.
 - `created_at` (integer) **required** — The Unix timestamp (in seconds) of when the file was created.
 - `filename` (string) **required** — The name of the file.
-- `purpose` (string) **required** — Possible values: [user_data]. The intended purpose of the file.
+- `purpose` (string) **required** — Possible values: [user_data, text_recognition, rich_layout_recognition]. The intended purpose of the file.
 - `expires_at` (integer) — The Unix timestamp (in seconds) of when the file expires. Only present when an expiration was set at upload time.
 
 ## Responses
@@ -39,7 +39,7 @@ OK, returns the `file object`.
 - `bytes` (integer) **required** — The size of the file in bytes.
 - `created_at` (integer) **required** — The Unix timestamp (in seconds) of when the file was created.
 - `filename` (string) **required** — The name of the file.
-- `purpose` (string) **required** — Possible values: [user_data]. The intended purpose of the file.
+- `purpose` (string) **required** — Possible values: [user_data, text_recognition, rich_layout_recognition]. The intended purpose of the file.
 - `expires_at` (integer) — The Unix timestamp (in seconds) of when the file expires. Only present when an expiration was set at upload time.
 
 **Example**

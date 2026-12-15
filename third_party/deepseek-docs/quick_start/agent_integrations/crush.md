@@ -1,7 +1,7 @@
 ---
 title: Integrate with Crush
-source: https://api-docs.deepseek.com/quick_start/agent_integrations/crush
-fetched: 2026-09-11
+source: https://github.com/deepseek-ai/awesome-deepseek-agent/blob/main/docs/crush.md
+fetched: 2026-12-15
 ---
 
 # Integrate with Crush
@@ -88,3 +88,4 @@ crush
 
 - Press `Ctrl+L` (or type `/model`) to open the model switcher.
 - Select the **DeepSeek** provider and choose `DeepSeek-V4-Pro` or `DeepSeek-V4-Flash`.
+- Start coding with your new terminal bestie 💘

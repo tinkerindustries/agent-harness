@@ -1,7 +1,7 @@
 ---
 title: Integrate with OpenClaw
 source: https://api-docs.deepseek.com/quick_start/agent_integrations/openclaw
-fetched: 2026-09-11
+fetched: 2026-12-15
 ---
 
 # Integrate with OpenClaw
