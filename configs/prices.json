@@ -3,7 +3,7 @@
   "source": "https://api-docs.deepseek.com/quick_start/pricing",
   "rate_schedule": {
     "effective_at": "2026-08-16T16:00:00Z",
-    "note": "DeepSeek splits billing into peak and off-peak from effective_at; off-peak is half the peak rate. Before effective_at the flat models rates below apply. A model absent from both maps here — every Gemini and Kimi entry — bills its flat rate around the clock. The windows are UTC because that is the clock DeepSeek bills on; at UTC+10 they fall at 11:00-14:00 and 16:00-20:00, which is most of an Australian working day. DeepSeek cut deepseek-flash's rates on 2026-09-10 when it replaced deepseek-v4-flash with DeepSeek-V4.1-Flash. deepseek-v4-pro's entry was dropped from this table when this harness stopped routing it. Peak applies Monday to Friday UTC only; weekends and Chinese public holidays bill off-peak around the clock. off_peak_holidays lists the holidays from the State Council's annual notices, as China Standard Time calendar days, and needs the next year's notice added each November when it is published. Verified against the live pricing page on 2026-12-15. docs/DESIGN.md section 4.9.",
+    "note": "DeepSeek splits billing into peak and off-peak from effective_at; off-peak is half the peak rate. Before effective_at the flat models rates below apply. A model absent from both maps here — every Gemini and Kimi entry — bills its flat rate around the clock, changed on a date by its own rate_changes. The windows are UTC because that is the clock DeepSeek bills on; at UTC+10 they fall at 11:00-14:00 and 16:00-20:00, which is most of an Australian working day. DeepSeek cut deepseek-flash's rates on 2026-09-10 when it replaced deepseek-v4-flash with DeepSeek-V4.1-Flash. deepseek-v4-pro's entry was dropped from this table when this harness stopped routing it. Peak applies Monday to Friday UTC only; weekends and Chinese public holidays bill off-peak around the clock. off_peak_holidays lists the holidays from the State Council's annual notices, as China Standard Time calendar days, and needs the next year's notice added each November when it is published. Verified against the live pricing page on 2026-12-15. docs/DESIGN.md section 4.9.",
     "peak_windows_utc": [
       { "from": "01:00", "to": "04:00" },
       { "from": "06:00", "to": "10:00" }
@@ -60,70 +60,110 @@
       "output_per_million_usd": 9.0,
       "source": "https://ai.google.dev/gemini-api/docs/pricing",
       "captured_at": "2026-08-14",
-      "note": "Standard rates; 3.5 Flash has no introductory period. It is the dearest of the Gemini entries here — 3.7 Flash bills the same input and 2.4x less output — and is no longer the vision default."
+      "note": "Standard rates as last published. Deprecated 2026-10-08: Google routes requests to gemini-3.6-flash and no longer lists a price for this id. It does not say which rate it bills, so if it is 3.6 Flash's, this entry overstates the cost."
     },
     "gemini-3.5-flash-lite": {
       "input_cache_hit_per_million_usd": 0.03,
       "input_cache_miss_per_million_usd": 0.3,
       "output_per_million_usd": 2.5,
       "source": "https://ai.google.dev/gemini-api/docs/pricing",
-      "captured_at": "2026-08-14"
+      "captured_at": "2026-12-22"
     },
     "gemini-3.6-flash": {
       "input_cache_hit_per_million_usd": 0.075,
       "input_cache_miss_per_million_usd": 0.75,
       "output_per_million_usd": 3.75,
+      "rate_changes": [
+        {
+          "effective_at": "2027-01-01T00:00:00-08:00",
+          "input_cache_hit_per_million_usd": 0.15,
+          "input_cache_miss_per_million_usd": 1.5,
+          "output_per_million_usd": 7.5
+        }
+      ],
       "source": "https://ai.google.dev/gemini-api/docs/pricing",
-      "captured_at": "2026-08-14",
-      "note": "Introductory rates, in effect through 2026-12-31. From 2027-01-01 they double: 0.15 cache hit, 1.5 miss, 7.5 output. Nothing in internal/pricing watches that date."
+      "captured_at": "2026-12-22",
+      "note": "Introductory rates through 2026-12-31, then rate_changes. Google gives the date without a time zone; midnight US Pacific is assumed."
     },
     "gemini-3.7-flash": {
       "input_cache_hit_per_million_usd": 0.075,
       "input_cache_miss_per_million_usd": 0.75,
       "output_per_million_usd": 3.75,
+      "rate_changes": [
+        {
+          "effective_at": "2027-01-01T00:00:00-08:00",
+          "input_cache_hit_per_million_usd": 0.15,
+          "input_cache_miss_per_million_usd": 1.5,
+          "output_per_million_usd": 7.5
+        }
+      ],
       "source": "https://ai.google.dev/gemini-api/docs/pricing",
-      "captured_at": "2026-08-14",
-      "note": "Introductory rates, in effect through 2026-12-31. From 2027-01-01 they double: 0.15 cache hit, 1.5 miss, 7.5 output. Nothing in internal/pricing watches that date. Priced identically to 3.6 Flash — the '50% cut' in the launch coverage is introductory-versus-standard, not 3.7-versus-3.6."
+      "captured_at": "2026-12-22",
+      "note": "Deprecated 2026-10-08: Google routes requests to gemini-3.8-flash and no longer lists a price for this id, so these are 3.8 Flash's rates. Introductory through 2026-12-31, then rate_changes. Google gives the date without a time zone; midnight US Pacific is assumed."
     },
     "gemini-3.8-flash": {
       "input_cache_hit_per_million_usd": 0.075,
       "input_cache_miss_per_million_usd": 0.75,
       "output_per_million_usd": 3.75,
+      "rate_changes": [
+        {
+          "effective_at": "2027-01-01T00:00:00-08:00",
+          "input_cache_hit_per_million_usd": 0.15,
+          "input_cache_miss_per_million_usd": 1.5,
+          "output_per_million_usd": 7.5
+        }
+      ],
       "source": "https://ai.google.dev/gemini-api/docs/pricing",
-      "captured_at": "2026-09-08",
-      "note": "Introductory rates, in effect through 2026-12-31. From 2027-01-01 they double: 0.15 cache hit, 1.5 miss, 7.5 output. Priced identically to 3.7 Flash and 3.6 Flash. Newest Flash model, released after the 2026-08-14 capture date of the other Gemini entries here."
+      "captured_at": "2026-12-22",
+      "note": "Introductory rates through 2026-12-31, then rate_changes. Google gives the date without a time zone; midnight US Pacific is assumed."
     },
     "gemini-4-carbon": {
       "input_cache_hit_per_million_usd": 0.1,
       "input_cache_miss_per_million_usd": 2.0,
       "output_per_million_usd": 10.0,
+      "rate_changes": [
+        {
+          "effective_at": "2026-12-01T00:00:00-08:00",
+          "input_cache_hit_per_million_usd": 0.2,
+          "input_cache_miss_per_million_usd": 4.0,
+          "output_per_million_usd": 20.0
+        }
+      ],
       "source": "https://ai.google.dev/gemini-api/docs/pricing",
-      "captured_at": "2026-11-22",
-      "note": "Introductory rates, in effect through 2026-11-30. From 2026-12-01 they double: 0.20 cache hit, 4.0 miss, 20.0 output. Nothing in internal/pricing watches that date. Standard tier; output includes thinking tokens."
+      "captured_at": "2026-12-22",
+      "note": "Introductory rates through 2026-11-30, then rate_changes. Google gives the date without a time zone; midnight US Pacific is assumed. Standard tier; output includes thinking tokens. From 2027-01-12 Google bills Gemini 4 cache writes at 1.25x base input, which this table does not price: the API reports no cache-write count."
     },
     "gemini-4-argon": {
       "input_cache_hit_per_million_usd": 0.1,
       "input_cache_miss_per_million_usd": 2.0,
       "output_per_million_usd": 10.0,
+      "rate_changes": [
+        {
+          "effective_at": "2026-12-01T00:00:00-08:00",
+          "input_cache_hit_per_million_usd": 0.2,
+          "input_cache_miss_per_million_usd": 4.0,
+          "output_per_million_usd": 20.0
+        }
+      ],
       "source": "https://ai.google.dev/gemini-api/docs/pricing",
-      "captured_at": "2026-11-22",
-      "note": "Introductory rates, in effect through 2026-11-30. From 2026-12-01 they double: 0.20 cache hit, 4.0 miss, 20.0 output. Nothing in internal/pricing watches that date. Standard tier; output includes thinking tokens."
+      "captured_at": "2026-12-22",
+      "note": "Deprecated 2026-12-15: Google routes requests to gemini-4-carbon at Carbon's rates, which are the same. Introductory rates through 2026-11-30, then rate_changes. Google gives the date without a time zone; midnight US Pacific is assumed. Standard tier; output includes thinking tokens. From 2027-01-12 Google bills Gemini 4 cache writes at 1.25x base input, which this table does not price: the API reports no cache-write count."
     },
     "gemini-4-hydrogen": {
       "input_cache_hit_per_million_usd": 0.075,
       "input_cache_miss_per_million_usd": 1.5,
       "output_per_million_usd": 7.5,
       "source": "https://ai.google.dev/gemini-api/docs/pricing",
-      "captured_at": "2026-11-22",
-      "note": "Standard tier, no introductory period listed; output includes thinking tokens. Has a free tier, which this table does not model."
+      "captured_at": "2026-12-22",
+      "note": "Standard tier, no introductory period listed; output includes thinking tokens. Has a free tier, which this table does not model. From 2027-01-12 Google bills Gemini 4 cache writes at 1.25x base input, which this table does not price: the API reports no cache-write count."
     },
     "gemini-4-neon": {
       "input_cache_hit_per_million_usd": 0.15,
       "input_cache_miss_per_million_usd": 3.0,
       "output_per_million_usd": 15.0,
       "source": "https://ai.google.dev/gemini-api/docs/pricing",
-      "captured_at": "2026-11-22",
-      "note": "Standard tier, no introductory period listed; output includes thinking tokens."
+      "captured_at": "2026-12-22",
+      "note": "Standard tier, no introductory period listed; output includes thinking tokens. From 2027-01-12 Google bills Gemini 4 cache writes at 1.25x base input, which this table does not price: the API reports no cache-write count."
     },
     "claude-opus-5-6": {
       "input_cache_hit_per_million_usd": 0.20,

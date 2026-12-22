@@ -536,6 +536,13 @@ comes from the State Council's annual notice, published each November, and the
 next year's has to be added by hand. A model in neither half — every Gemini and Kimi entry —
 keeps its flat rate, because those providers do not do this.
 
+A flat rate can still change on an announced date, as Gemini's do when an
+introductory price ends. A model's `rate_changes` lists each change as an
+`effective_at` and a full set of rates, oldest first, and a request is priced at
+the latest one that had taken effect when it was sent. The entry's own rates
+apply before the first. The loader refuses a change with no date, a missing
+rate or the wrong order, and one on a model the `rate_schedule` also prices.
+
 Two decisions inside that are worth stating.
 
 **The windows are data, not constants.** They are DeepSeek's to change, for the

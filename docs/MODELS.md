@@ -339,8 +339,8 @@ secondhand through `glance`/`ground`/`detect`; a Gemini session, or a
 
 **Cost sits near DeepSeek Pro's standard tier, not its discounted one** —
 see the table in GEMINI-INTEGRATION.md §4. The rates are introductory and
-double on 2027-01-01, unwatched by `internal/pricing` the same way DeepSeek's
-own price-table date is. Gemini's context caching also carries a per-hour
+double on 2027-01-01, which `configs/prices.json` carries as a dated
+`rate_changes` entry. Gemini's context caching also carries a per-hour
 storage charge with no counterpart in the harness's three-rate shape;
 a Gemini cost figure here covers cached reads, not cached storage.
 
