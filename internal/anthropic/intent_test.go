@@ -174,18 +174,14 @@ func TestRequestFromIntentRawBlocksReplayedVerbatim(t *testing.T) {
 	}
 }
 
+// Every hosted model takes a mid-conversation system message, so a model
+// added to displayNames without a systemMessageModels entry fails here
+// rather than quietly sending its reminders as user text.
 func TestSystemMessageForModelDifference(t *testing.T) {
-	opus := systemMessageFor(ModelOpus55, "reminder text")
-	if opus.role != wire.RoleSystem {
-		t.Errorf("Opus 5.5: role = %q, want system", opus.role)
-	}
-	sonnet := systemMessageFor(ModelSonnet55, "reminder text")
-	if sonnet.role != wire.RoleSystem {
-		t.Errorf("Sonnet 5.5: role = %q, want system", sonnet.role)
-	}
-	fable := systemMessageFor(ModelFable51, "reminder text")
-	if fable.role != wire.RoleSystem {
-		t.Errorf("Fable 5.1: role = %q, want system", fable.role)
+	for model := range displayNames {
+		if got := systemMessageFor(model, "reminder text"); got.role != wire.RoleSystem {
+			t.Errorf("%s: role = %q, want system", model, got.role)
+		}
 	}
 	unknown := systemMessageFor("claude-haiku-4-5", "reminder text")
 	if unknown.role != wire.RoleUser {

@@ -32,7 +32,7 @@ the vocabulary they put on the pipe, not in what the session can do:
 as well as Google's and Anthropic's, `gemini-session` speaks Google's
 Interactions API's and hosts Google's alone, `claude-session` speaks
 Anthropic's Managed Agents API's — addressed by session id rather than by a
-per-run one — and hosts the three Claude models alone. The choice is the
+per-run one — and hosts the Claude models alone. The choice is the
 subcommand's because it has to be made before `initialize` can answer.
 
 [TESTING.md](TESTING.md) covers running a subset and what each layer of the
@@ -76,7 +76,7 @@ suite is for.
   the working directory, and a `.env` sitting in a repository the session is
   about to work in must not feed this process.
 - **`harness stdio-session` hosts every Gemini model the harness routes, the
-  one DeepSeek model it routes, and all three Claude models,**
+  one DeepSeek model it routes, and every Claude model it routes,**
   `deepseek-flash`, which reads images natively — a model that could not see
   would be given vision tools that reach Google, so hosting one would need a
   second provider's key. The Claude models read images natively too, and
@@ -84,7 +84,7 @@ suite is for.
   `web_search` and `web_fetch` (`docs/ANTHROPIC-INTEGRATION.md`).
   `harness gemini-session` hosts the Gemini models alone: a client speaking
   Google's vocabulary has no way to drive another vendor's model through it.
-  `harness claude-session` hosts the three Claude models alone, the same
+  `harness claude-session` hosts the Claude models alone, the same
   reason, speaking Anthropic's Managed Agents session and event vocabulary
   (`docs/STDIO-MANAGED-AGENTS.md`) — addressed by session id rather than by
   a per-run one, and with a client's declared tool crossing as an

@@ -58,7 +58,7 @@ func TestLiveMessagesAPI(t *testing.T) {
 		},
 	}
 
-	models := []string{ModelOpus55, ModelSonnet55, ModelFable51}
+	models := []string{ModelOpus56, ModelSonnet56, ModelOpus55, ModelSonnet55, ModelFable51}
 	for _, model := range models {
 		t.Run(model, func(t *testing.T) {
 			runTwoSubTurns(t, c, model, systemPrompt, tool, "low",
@@ -66,13 +66,13 @@ func TestLiveMessagesAPI(t *testing.T) {
 		})
 	}
 
-	// "low" effort produced no thinking block on any of the three models
+	// "low" effort produced no thinking block on any of the 5.5 and 5.1 models
 	// above (see docs/OBSERVED.md) — settle the plan's open question about
 	// more than one thinking block in a response with a prompt shaped to
 	// trigger real reasoning, at "high" effort, on the two models whose
 	// preserved-thinking prefix check the plan calls out
 	// (docs/ANTHROPIC-INTEGRATION.md's External facts table).
-	for _, model := range []string{ModelOpus55, ModelSonnet55} {
+	for _, model := range []string{ModelOpus56, ModelSonnet56, ModelOpus55, ModelSonnet55} {
 		t.Run(model+"_high_effort_thinking", func(t *testing.T) {
 			runTwoSubTurns(t, c, model, systemPrompt, tool, "high",
 				"Work through this step by step: what is 47 times 89, minus 100? "+

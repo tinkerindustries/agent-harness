@@ -28,7 +28,7 @@ import (
 )
 
 // defaultClaudeModel is what a create body naming no agent.model.id runs on.
-const defaultClaudeModel = "claude-sonnet-5-5"
+const defaultClaudeModel = "claude-sonnet-5-6"
 
 // claudeCustomToolTimeout bounds a pending client-declared tool call under
 // claude-session's async flow (docs/STDIO-MANAGED-AGENTS.md, "The seam") —
@@ -42,7 +42,7 @@ const claudeCustomToolTimeout = 24 * time.Hour
 
 // runClaudeSession hosts one coding session for a parent process over in and
 // out, speaking Anthropic's Managed Agents vocabulary
-// (docs/STDIO-MANAGED-AGENTS.md). It hosts the three Claude models alone,
+// (docs/STDIO-MANAGED-AGENTS.md). It hosts the Claude models alone,
 // with the Anthropic key alone — a client speaking this vocabulary has no
 // way to drive another vendor's model through it, the same reason
 // gemini-session hosts only Google's models.

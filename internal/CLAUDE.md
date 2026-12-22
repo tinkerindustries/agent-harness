@@ -29,8 +29,8 @@ constructs another's dependencies.
 
 `stdio-session` hosts every Gemini model the repository routes, the one
 DeepSeek model the repository routes, `deepseek-flash`
-(`deepSeekSessionModel`), which reads images natively, and all three Claude
-models; `claude-session` hosts the three Claude models alone, with
+(`deepSeekSessionModel`), which reads images natively, and every Claude
+model; `claude-session` hosts the Claude models alone, with
 `ANTHROPIC_API_KEY` the one credential it reads. `stdio-session` and `gemini-session` accept
 `harness.guard`, `harness.providers` and `harness.browser_proxy`: it builds one
 `providerhttp.Route` per provider client and hands the server the set, and gives
@@ -149,9 +149,9 @@ in `internal/stdiosession`. Depends on: `internal/wire`, `internal/providerhttp`
 ### `internal/anthropic`
 The Anthropic client, hand-rolled the same way `internal/gemini` and
 `internal/deepseek` are: `POST https://api.anthropic.com/v1/messages`, Go
-structs rather than `map[string]any` for byte-stable requests. Hosts three
-models — `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-fable-5-1`
-(`modelinfo.go`). Implements the narrow `Client` seam `internal/session`
+structs rather than `map[string]any` for byte-stable requests. Hosts five
+models — `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`,
+`claude-sonnet-5-5`, `claude-fable-5-1` (`modelinfo.go`). Implements the narrow `Client` seam `internal/session`
 declares: `intent.go`'s `requestFromIntent` renders the system prompt into
 top-level `system`, items into `user`/`assistant` messages, and up to three
 cache breakpoints (`applyCacheBreakpoints`); mid-conversation system items
@@ -517,8 +517,9 @@ maps a model name to the provider serving it, with no default — an unknown
 model is an error, so request validation rejects it loudly instead of
 silently routing to a provider. Four providers today: DeepSeek
 (`deepseek-flash`), Kimi (`kimi-k3`), Gemini (`gemini-3.7-flash`,
-docs/GEMINI-INTEGRATION.md §7 Phase 5), and Anthropic (`claude-opus-5-5`,
-`claude-sonnet-5-5`, `claude-fable-5-1`, docs/ANTHROPIC-INTEGRATION.md). It
+docs/GEMINI-INTEGRATION.md §7 Phase 5), and Anthropic (`claude-opus-5-6`,
+`claude-sonnet-5-6`, `claude-opus-5-5`, `claude-sonnet-5-5`,
+`claude-fable-5-1`, docs/ANTHROPIC-INTEGRATION.md). It
 also carries `SeesImages`, the
 one model→capability table for native vision — keyed by model rather than
 by provider, since a future DeepSeek model could disagree with

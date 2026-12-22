@@ -127,7 +127,7 @@ func run() int {
 	}
 	dname := fs.String("dialect", "claude", "vocabulary to speak: claude, responses or interactions")
 	binary := fs.String("harness", "bin/harness", "path to the harness binary")
-	model := fs.String("model", "", "model to run (claude defaults to claude-sonnet-5-5; the others to the harness's own default)")
+	model := fs.String("model", "", "model to run (claude defaults to claude-sonnet-5-6; the others to the harness's own default)")
 	effort := fs.String("effort", "", "reasoning effort or thinking level")
 	cwd := fs.String("cwd", "", "directory the session works in (default: a fresh temp dir)")
 	mode := fs.String("mode", "readonly", "permission mode: readonly or full")
@@ -147,7 +147,7 @@ func run() int {
 		return 2
 	}
 	if *dname == "claude" && *model == "" {
-		*model = "claude-sonnet-5-5"
+		*model = "claude-sonnet-5-6"
 	}
 	if *cwd == "" {
 		dir, err := os.MkdirTemp("", "drive-cwd-")

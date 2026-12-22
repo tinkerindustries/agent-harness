@@ -10,8 +10,10 @@ cache depends on (`docs/DESIGN.md` §3.2). It implements
 `internal/kimi` and `internal/gemini` also implement, so the agent loop
 never learns Anthropic's request shape.
 
-It hosts three models: `claude-opus-5-5`, `claude-sonnet-5-5` and
-`claude-fable-5-1` (`modelinfo.go`). `internal/provider.Anthropic` routes
+It hosts five models: `claude-opus-5-6`, `claude-sonnet-5-6`,
+`claude-opus-5-5`, `claude-sonnet-5-5` and `claude-fable-5-1`
+(`modelinfo.go`). The 5.6 models succeed the 5.5 ones at the same request
+surface this client already sends (see "The 5.6 models" below). `internal/provider.Anthropic` routes
 them, `internal/tools.DefinitionsFor` gives them Claude Code's own tools
 under Claude Code's names — `Read`, `Bash`, `TaskOutput`, `TaskCreate`,
 `Agent` and the rest (`docs/TOOLS.md`, "Claude's array"; `internal/toolvocab`
@@ -19,8 +21,42 @@ translates each call to the harness's canonical name before it is logged) —
 without `web_fetch` (Anthropic's own `web_search` and `web_fetch` server
 tools ride the request instead, appended after the client-declared array by
 `intent.go`'s `toolsFromWire`), and `harness stdio-session` hosts
-all three behind `ANTHROPIC_API_KEY` (`cmd/harness/stdiosession.go`,
+all of them behind `ANTHROPIC_API_KEY` (`cmd/harness/stdiosession.go`,
 `docs/STDIO-PROTOCOL.md`).
+
+## The 5.6 models
+
+`claude-opus-5-6` and `claude-sonnet-5-6` were added on 2026-12-22. Nothing in
+the request this client builds had to change for them, and each of their
+breaking changes was checked against it:
+
+- Thinking can't be turned off, and forced `tool_choice` is refused. This
+  client sends `{"type": "adaptive", "display": "summarized"}` on every
+  request and never sends `tool_choice`.
+- A strict tool or `output_config.format` can end with
+  `stop_reason: "schema_enforcement_failed"`. This client sends neither, so the
+  stop cannot happen; `finishReasonFor` would read it as a plain stop.
+- The history-editing check applies on every account. This client already
+  sends `block_binding.prefix_mismatch_behavior: "error"` and keeps requests
+  append-only ("The raw-block replay unit", "Server tools left open across a
+  tool round").
+- A response that calls server and client tools together must be answered
+  with `tool_result` blocks alone. `holdBehindOpenServerTools` already holds
+  everything else back.
+- Sonnet 5.6's default effort is `medium`, where Sonnet 5.5's is `high`. A
+  session always names one (`effortFrom`), so the default is never used.
+- With `display: "summarized"`, a thinking block's text arrives only once
+  its reasoning ends. The stream still sends an empty `thinking_delta`
+  about once a second, which resets the idle watchdog (`stream.go`).
+- Thinking blocks stay with the model and the account. Sonnet 5.6 cannot
+  read Opus 5.6's, so a session moved from Opus 5.6 to Sonnet 5.6 continues
+  without that reasoning; the API drops the blocks and the request succeeds.
+- **Opus 5.6 requires 30-day data retention.** An organization under zero
+  data retention gets a 400 unless Anthropic has confirmed it eligible. The
+  5.5 models and Sonnet 5.6 have no such requirement.
+
+Their prices (`configs/prices.json`) are the 5.5 models', with cache hits at
+0.05x base input on all four.
 
 ## The raw-block replay unit
 
@@ -79,7 +115,7 @@ message:
   block, decoded from the data URI `wire.ItemPart.ImageURL` already
   carries.
 - A mid-conversation `wire.RoleSystem` item — a steer or a reminder the loop
-  injects — renders as a `system`-role message on all three models. A model
+  injects — renders as a `system`-role message on every model this client hosts. A model
   `systemMessageModels` in `intent.go` does not name gets a user text block
   instead.
 
@@ -245,7 +281,8 @@ web-search fallback). That is not verified here.
 
 `intent.Effort` maps straight onto `output_config.effort` when non-empty;
 empty omits the field, leaving the API's own per-model default in force —
-`"medium"` on Opus 5.5, `"high"` on Sonnet 5.5 and Fable 5.1. A session never
+`"medium"` on Opus 5.6, Sonnet 5.6 and Opus 5.5, `"high"` on Sonnet 5.5 and
+Fable 5.1. A session never
 reaches that branch: `internal/stdiosession`'s `effortFrom` resolves a
 create naming no effort to `"high"` before the intent is built.
 `intent.Thinking` is not read — there is no on/off toggle to spell on this
