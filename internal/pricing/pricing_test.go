@@ -150,41 +150,142 @@ func TestRepoTableCarriesGeminiModels(t *testing.T) {
 // a rate that is right, and the only version of this test that would have
 // caught it is one that names the numbers.
 //
-// 3.7 and 3.6 Flash carry the SAME rates on purpose: 3.7 launched at 3.6's
-// price. If a future capture makes them differ, that is a real change and
-// this test should be updated to say so — not collapsed into one case.
+// Each case names an instant, because these rates change on announced dates: a
+// change that is missing, misdated or never applied fails the case after it.
+// 3.7 Flash is priced as 3.8 Flash, and 4 Argon as 4 Carbon, because Google
+// routes the older id of each pair to the newer.
 func TestRepoTableGeminiRates(t *testing.T) {
 	table, err := Load("../../configs/prices.json")
 	if err != nil {
 		t.Fatalf("Load ../../configs/prices.json: %v", err)
 	}
+	pacific := time.FixedZone("PST", -8*60*60)
+	lastOf := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 23, 59, 59, 0, pacific) }
+	firstOf := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, pacific) }
+	nov30, dec1 := lastOf(2026, 11, 30), firstOf(2026, 12, 1)
+	dec31, jan1 := lastOf(2026, 12, 31), firstOf(2027, 1, 1)
 	for _, tc := range []struct {
-		model                 string
-		hit, miss, out        float64
-		introductoryUntil2027 bool
+		model          string
+		at             time.Time
+		hit, miss, out float64
 	}{
-		// Introductory through 2026-12-31; these double on 2027-01-01.
-		{"gemini-3.7-flash", 0.075, 0.75, 3.75, true},
-		{"gemini-3.6-flash", 0.075, 0.75, 3.75, true},
-		// No introductory period: these are the standard rates.
-		{"gemini-3.5-flash", 0.15, 1.5, 9.0, false},
-		{"gemini-3.5-flash-lite", 0.03, 0.3, 2.5, false},
+		{"gemini-4-carbon", nov30, 0.1, 2.0, 10.0},
+		{"gemini-4-carbon", dec1, 0.2, 4.0, 20.0},
+		{"gemini-4-carbon", jan1, 0.2, 4.0, 20.0},
+		{"gemini-4-argon", nov30, 0.1, 2.0, 10.0},
+		{"gemini-4-argon", dec1, 0.2, 4.0, 20.0},
+		{"gemini-3.8-flash", dec31, 0.075, 0.75, 3.75},
+		{"gemini-3.8-flash", jan1, 0.15, 1.5, 7.5},
+		{"gemini-3.7-flash", dec31, 0.075, 0.75, 3.75},
+		{"gemini-3.7-flash", jan1, 0.15, 1.5, 7.5},
+		{"gemini-3.6-flash", dec31, 0.075, 0.75, 3.75},
+		{"gemini-3.6-flash", jan1, 0.15, 1.5, 7.5},
+		// No announced change: the same rate on both sides of every date above.
+		{"gemini-4-neon", nov30, 0.15, 3.0, 15.0},
+		{"gemini-4-neon", jan1, 0.15, 3.0, 15.0},
+		{"gemini-4-hydrogen", nov30, 0.075, 1.5, 7.5},
+		{"gemini-4-hydrogen", jan1, 0.075, 1.5, 7.5},
+		{"gemini-3.5-flash", nov30, 0.15, 1.5, 9.0},
+		{"gemini-3.5-flash", jan1, 0.15, 1.5, 9.0},
+		{"gemini-3.5-flash-lite", nov30, 0.03, 0.3, 2.5},
+		{"gemini-3.5-flash-lite", jan1, 0.03, 0.3, 2.5},
 	} {
-		t.Run(tc.model, func(t *testing.T) {
-			p, ok := table.Models[tc.model]
-			if !ok {
-				t.Fatalf("table is missing %q", tc.model)
+		t.Run(tc.model+" "+tc.at.Format(time.RFC3339), func(t *testing.T) {
+			// UTC, as the runner passes it: the change has to land on the
+			// Pacific date whatever zone the caller's instant is in.
+			p, tier, err := table.RatesAt(tc.model, tc.at.UTC())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tier != TierFlat {
+				t.Errorf("tier = %q, want %q", tier, TierFlat)
 			}
 			if p.InputCacheHitPerMillionUSD != tc.hit || p.InputCacheMissPerMillionUSD != tc.miss || p.OutputPerMillionUSD != tc.out {
 				t.Errorf("rates = (%v, %v, %v), want (%v, %v, %v)",
 					p.InputCacheHitPerMillionUSD, p.InputCacheMissPerMillionUSD, p.OutputPerMillionUSD,
 					tc.hit, tc.miss, tc.out)
 			}
-			// A promotional rate with nothing watching its expiry is the
-			// failure this whole test exists for, so the entry has to say
-			// so in the table itself rather than only in a commit message.
-			if tc.introductoryUntil2027 && !strings.Contains(p.Note, "2027-01-01") {
-				t.Errorf("note = %q, want it to name the 2027-01-01 step-up", p.Note)
+		})
+	}
+}
+
+// rateChangeTable is one model with two changes, both moving every rate, so a
+// lookup that applies the wrong one or only part of one shows up in a cost.
+const rateChangeTable = `{
+  "captured_at": "2026-01-01",
+  "models": {
+    "m": {
+      "input_cache_hit_per_million_usd": 1, "input_cache_miss_per_million_usd": 2,
+      "input_cache_write_per_million_usd": 3, "output_per_million_usd": 4,
+      "rate_changes": [
+        {"effective_at": "2026-02-01T00:00:00Z", "input_cache_hit_per_million_usd": 10, "input_cache_miss_per_million_usd": 20,
+         "input_cache_write_per_million_usd": 30, "output_per_million_usd": 40},
+        {"effective_at": "2026-03-01T00:00:00Z", "input_cache_hit_per_million_usd": 100, "input_cache_miss_per_million_usd": 200,
+         "input_cache_write_per_million_usd": 300, "output_per_million_usd": 400}
+      ]
+    }
+  }
+}`
+
+func loadTable(t *testing.T, body string) (*Table, error) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "prices.json")
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return Load(path)
+}
+
+// TestCostAcrossRateChanges prices one token of each kind per million, so the
+// cost is the sum of the four rates in force.
+func TestCostAcrossRateChanges(t *testing.T) {
+	table, err := loadTable(t, rateChangeTable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	feb, mar := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		at   time.Time
+		want float64
+	}{
+		{feb.Add(-time.Second), 10},
+		{feb, 100},
+		{mar.Add(-time.Second), 100},
+		{mar, 1000},
+		// Asked last: an earlier lookup must not have changed the table.
+		{feb.Add(-time.Second), 10},
+	} {
+		got, _, err := table.Cost("m", tc.at, 1e6, 1e6, 1e6, 1e6)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != tc.want {
+			t.Errorf("cost at %s = %v, want %v", tc.at.Format(time.RFC3339), got, tc.want)
+		}
+	}
+}
+
+// TestRateChangeValidation: each of these would otherwise load and misprice
+// without an error.
+func TestRateChangeValidation(t *testing.T) {
+	const second = `"effective_at": "2026-03-01T00:00:00Z", `
+	const schedule = `"rate_schedule": {"effective_at": "2026-01-01T00:00:00Z", "peak_windows_utc": [{"from": "01:00", "to": "04:00"}],
+    "peak_weekdays_utc": ["Monday"], "peak": {"m": {"output_per_million_usd": 2}}, "off_peak": {"m": {"output_per_million_usd": 1}}}, "models": {`
+	for _, tc := range []struct{ name, old, new, want string }{
+		{"no date", second, "", "no effective_at"},
+		{"out of order", second, `"effective_at": "2026-01-15T00:00:00Z", `, "not after"},
+		{"missing rate", `, "output_per_million_usd": 400`, "", "needs a positive"},
+		{"dropped cache write", `"input_cache_write_per_million_usd": 300, `, "", "cache-write"},
+		{"also in the schedule", `"models": {`, schedule, "rate_schedule"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := strings.Replace(rateChangeTable, tc.old, tc.new, 1)
+			if body == rateChangeTable {
+				t.Fatalf("%q is not in the table this case edits", tc.old)
+			}
+			_, err := loadTable(t, body)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("Load error = %v, want one containing %q", err, tc.want)
 			}
 		})
 	}

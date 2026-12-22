@@ -143,9 +143,13 @@ coding — not price.
 Two cost facts that must not be lost:
 
 - **The rates are introductory and double on 2027-01-01** (0.15 / 1.5 / 7.5).
-  `configs/prices.json` already records this and notes that nothing in
-  `internal/pricing` watches the date. A run costed after that date on the
-  current table will be understated by half.
+  `configs/prices.json` carries the new rates as a dated `rate_changes` entry,
+  and `internal/pricing` switches to them on the day (DESIGN.md §4.9).
+- **Gemini 4 cache writes are billed from 2027-01-12**, at 1.25× the base input
+  rate, and caching is on by default. Google's
+  [caching page](https://ai.google.dev/gemini-api/docs/caching#gemini-4-caching-pricing-changes)
+  documents no usage field that counts them (read 2026-12-22), so a Gemini 4
+  cost figure will leave the surcharge out until there is one.
 - **Gemini's context caching also carries a per-hour storage charge** with no
   counterpart in the three-rate table — $0.50 per 1M tokens per hour, doubling
   to $1.00 on the same date (`third_party/gemini-docs/pricing.md`).
@@ -820,5 +824,5 @@ via the codemap entries already current) are updated; `internal/gemini`'s
 - Retiring `glance`/`ground`/`detect` for Gemini sessions. They stay; a session
   that can see images natively may still want a cheap second opinion, and the
   tools are shared with DeepSeek sessions regardless.
-- The 2027-01-01 price doubling. Still unwatched, still out of scope, now
-  recorded in two places.
+- The 2027-01-01 price doubling. Out of scope for this plan; since done, as
+  `rate_changes` in `configs/prices.json`.

@@ -28,13 +28,12 @@ import (
 // the table's top-level source names DeepSeek's. Absent per model, a cost
 // readout falls back to the table's top-level date.
 //
-// Note is a dated warning about the rate itself, for the case the Gemini
-// entries are in: a price that is correct today because it is promotional,
-// and that steps up on a known date with nothing in this package watching
-// for it. It is a real field rather than a comment because JSON has no
-// comments and an unknown key here is silently dropped — which is exactly
-// how gemini-3.6-flash sat at its standard rate through an introductory
-// period and over-reported every vision call by a factor of two.
+// Note is a remark about the rate for whoever next edits it. It is a real
+// field rather than a comment because JSON has no comments and an unknown key
+// here is silently dropped. Nothing acts on it: a rate that changes on a known
+// date belongs in RateChanges, because a date written only in a note is how
+// gemini-4-carbon went on being priced at half its real rate after its
+// introductory period ended.
 type ModelPrices struct {
 	InputCacheHitPerMillionUSD  float64 `json:"input_cache_hit_per_million_usd"`
 	InputCacheMissPerMillionUSD float64 `json:"input_cache_miss_per_million_usd"`
@@ -50,6 +49,58 @@ type ModelPrices struct {
 	Source                       string  `json:"source,omitempty"`
 	CapturedAt                   string  `json:"captured_at,omitempty"`
 	Note                         string  `json:"note,omitempty"`
+	// RateChanges are the announced changes to the rates above, oldest first.
+	// The rates above apply until the first one takes effect.
+	RateChanges []RateChange `json:"rate_changes,omitempty"`
+}
+
+// RateChange is a full set of rates for one model from an instant onward: an
+// introductory price ending, or a provider repricing. It replaces every rate
+// rather than only the ones that moved, so an entry can be read against the
+// provider's page without working out what it inherits.
+type RateChange struct {
+	EffectiveAt                  time.Time `json:"effective_at"`
+	InputCacheHitPerMillionUSD   float64   `json:"input_cache_hit_per_million_usd"`
+	InputCacheMissPerMillionUSD  float64   `json:"input_cache_miss_per_million_usd"`
+	OutputPerMillionUSD          float64   `json:"output_per_million_usd"`
+	InputCacheWritePerMillionUSD float64   `json:"input_cache_write_per_million_usd,omitempty"`
+}
+
+// at returns p with the rates in force at the instant at.
+func (p ModelPrices) at(at time.Time) ModelPrices {
+	for _, c := range p.RateChanges {
+		if at.Before(c.EffectiveAt) {
+			break
+		}
+		p.InputCacheHitPerMillionUSD = c.InputCacheHitPerMillionUSD
+		p.InputCacheMissPerMillionUSD = c.InputCacheMissPerMillionUSD
+		p.OutputPerMillionUSD = c.OutputPerMillionUSD
+		p.InputCacheWritePerMillionUSD = c.InputCacheWritePerMillionUSD
+	}
+	return p
+}
+
+// validateRateChanges refuses a change that would misprice without an error:
+// a missing date applies from the start, a missing rate bills at zero, and one
+// out of order is overridden by the change before it.
+func (p ModelPrices) validateRateChanges() error {
+	var last time.Time
+	for i, c := range p.RateChanges {
+		if c.EffectiveAt.IsZero() {
+			return fmt.Errorf("rate change %d has no effective_at", i)
+		}
+		if !c.EffectiveAt.After(last) {
+			return fmt.Errorf("rate change %d (%s) is not after the one before it", i, c.EffectiveAt.Format(time.RFC3339))
+		}
+		last = c.EffectiveAt
+		if c.InputCacheHitPerMillionUSD <= 0 || c.InputCacheMissPerMillionUSD <= 0 || c.OutputPerMillionUSD <= 0 {
+			return fmt.Errorf("rate change %d (%s) needs a positive cache-hit, cache-miss and output rate", i, c.EffectiveAt.Format(time.RFC3339))
+		}
+		if p.InputCacheWritePerMillionUSD > 0 && c.InputCacheWritePerMillionUSD <= 0 {
+			return fmt.Errorf("rate change %d (%s) drops the cache-write rate", i, c.EffectiveAt.Format(time.RFC3339))
+		}
+	}
+	return nil
 }
 
 // Tier names which set of rates a cost was computed at, so a figure can say
@@ -60,7 +111,8 @@ type Tier string
 const (
 	// TierFlat is one rate around the clock: every model before a schedule's
 	// effective_at, and every model a schedule does not cover — Gemini and
-	// Kimi bill one rate whatever the hour.
+	// Kimi bill one rate whatever the hour. A model's RateChanges move that
+	// rate on a date and leave the tier flat.
 	TierFlat    Tier = "flat"
 	TierPeak    Tier = "peak"
 	TierOffPeak Tier = "off_peak"
@@ -239,6 +291,18 @@ func Load(path string) (*Table, error) {
 			return nil, fmt.Errorf("pricing: %s: %w", path, err)
 		}
 	}
+	for model, p := range t.Models {
+		if err := p.validateRateChanges(); err != nil {
+			return nil, fmt.Errorf("pricing: %s: %s: %w", path, model, err)
+		}
+		if t.Schedule == nil || len(p.RateChanges) == 0 {
+			continue
+		}
+		// Peak and off-peak rates would win over the change, silently.
+		if _, ok := t.Schedule.Peak[model]; ok {
+			return nil, fmt.Errorf("pricing: %s: %s has rate_changes and is also in rate_schedule, which would override them", path, model)
+		}
+	}
 	return &t, nil
 }
 
@@ -354,6 +418,7 @@ func (t *Table) RatesAt(model string, at time.Time) (ModelPrices, Tier, error) {
 	if at.IsZero() {
 		return ModelPrices{}, "", fmt.Errorf("pricing: cost of %q needs the instant the tokens were billed, got the zero time", model)
 	}
+	flat = flat.at(at)
 	s := t.Schedule
 	if s == nil || at.Before(s.EffectiveAt) {
 		return flat, TierFlat, nil
