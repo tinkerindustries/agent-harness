@@ -21,15 +21,16 @@ commands:
   stdio-session     host one coding session for a parent process over stdin and stdout,
                     speaking the OpenAI Responses API's vocabulary
                     (docs/STDIO-PROTOCOL.md). Hosts every Gemini model this
-                    binary routes, one DeepSeek model, and three Claude
+                    binary routes, one DeepSeek model, and five Claude
                     models.
   gemini-session    the same session, spoken in Google's Interactions API
                     vocabulary instead (docs/STDIO-INTERACTIONS.md). Hosts
                     Google's models only.
   claude-session    the same session, spoken in Anthropic's Managed Agents
                     vocabulary instead (docs/STDIO-MANAGED-AGENTS.md). Hosts
-                    the three Claude models only: claude-opus-5-5,
-                    claude-sonnet-5-5, claude-fable-5-1.
+                    the Claude models only: claude-opus-5-6,
+                    claude-sonnet-5-6, claude-opus-5-5, claude-sonnet-5-5,
+                    claude-fable-5-1.
 
 The three commands differ in what the parent reads off the pipe, not in what
 the session can do. Pick the one your client speaks.

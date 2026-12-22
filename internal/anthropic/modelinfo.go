@@ -1,9 +1,11 @@
 package anthropic
 
-// The three models this client hosts (docs/plans/archive/claude-provider.md's "Not
-// building" names every other Claude model as out of scope for this
-// feature).
+// The models this client hosts: the three docs/plans/archive/claude-provider.md
+// built for, and their 5.6 successors (docs/ANTHROPIC-INTEGRATION.md, "Models").
+// Its "Not building" names every other Claude model as out of scope.
 const (
+	ModelOpus56   = "claude-opus-5-6"
+	ModelSonnet56 = "claude-sonnet-5-6"
 	ModelOpus55   = "claude-opus-5-5"
 	ModelSonnet55 = "claude-sonnet-5-5"
 	ModelFable51  = "claude-fable-5-1"
@@ -11,15 +13,19 @@ const (
 
 // displayNames is a human-readable name for each model.
 var displayNames = map[string]string{
+	ModelOpus56:   "Claude Opus 5.6",
+	ModelSonnet56: "Claude Sonnet 5.6",
 	ModelOpus55:   "Claude Opus 5.5",
 	ModelSonnet55: "Claude Sonnet 5.5",
 	ModelFable51:  "Claude Fable 5.1",
 }
 
 // contextWindowTokens is each model's total input token budget: 1,000,000
-// for all three, per the memory's External facts table, read from
+// for every one, per the memory's External facts table, read from
 // <https://platform.claude.com/docs/en/about-claude/models/overview.md>.
 var contextWindowTokens = map[string]int{
+	ModelOpus56:   1_000_000,
+	ModelSonnet56: 1_000_000,
 	ModelOpus55:   1_000_000,
 	ModelSonnet55: 1_000_000,
 	ModelFable51:  1_000_000,
@@ -32,7 +38,7 @@ var contextWindowTokens = map[string]int{
 // intent at zero. Other providers read zero as "the model's own default"
 // and leave the field out; the Messages API requires it and refuses zero
 // (`400 invalid_request_error: stream cannot be true when max_tokens is
-// 0`, docs/OBSERVED.md). All three models cap output at 128K. A streamed
+// 0`, docs/OBSERVED.md). Every model here caps output at 128K. A streamed
 // request takes half of that, room for adaptive thinking plus a large tool
 // call. A unary one takes less, so the response returns before an HTTP
 // timeout.
@@ -53,7 +59,8 @@ func maxTokensOr(requested, fallback int) int {
 // effortLevels is the effort set every model this client hosts accepts —
 // all five (low/medium/high/xhigh/max), per
 // <https://platform.claude.com/docs/en/build-with-claude/effort>'s
-// per-model recommendation sections for Opus 5.5, Sonnet 5.5 and Fable 5.1.
+// per-model recommendation sections for Opus 5.6, Sonnet 5.6, Opus 5.5,
+// Sonnet 5.5 and Fable 5.1.
 // wire's own effort constants ("low", "high", "max") are a subset of this
 // vocabulary; "medium" and "xhigh" have no wire constant and are passed
 // through as literal strings.

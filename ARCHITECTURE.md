@@ -38,8 +38,8 @@ vocabulary buys is one set of shapes and one place a mistake in them can
 hide.
 
 That vocabulary is the wire's, not the model's. The process hosts every
-Gemini model the harness routes, the one DeepSeek model it routes, and all
-three Claude models, chosen by the create body's `model` and dispatched to a
+Gemini model the harness routes, the one DeepSeek model it routes, and every
+Claude model it routes, chosen by the create body's `model` and dispatched to a
 client per provider; the parent supplies whichever keys it wants usable.
 `deepseek-flash` reads images natively, which is what a DeepSeek session
 here needs: a model that could not see would be given the vision tools that

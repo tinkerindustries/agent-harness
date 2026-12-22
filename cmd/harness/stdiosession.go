@@ -45,9 +45,9 @@ const deepSeekSessionModel = "deepseek-flash"
 // defaultClaudeSessionModel is what a create body with no `model` runs on
 // when this process was given an Anthropic key and no other — the same
 // "the key you gave me names the model" reasoning deepSeekSessionModel's
-// default gets, applied to the middle of the three Claude models this
-// command hosts rather than to the only one DeepSeek offers.
-const defaultClaudeSessionModel = "claude-sonnet-5-5"
+// default gets, applied to the current Sonnet, the middle of the Claude
+// models this command hosts, rather than to the only one DeepSeek offers.
+const defaultClaudeSessionModel = "claude-sonnet-5-6"
 
 // runStdioSession hosts one coding session for a parent process over in and
 // out, speaking the protocol docs/STDIO-PROTOCOL.md describes. main.go calls

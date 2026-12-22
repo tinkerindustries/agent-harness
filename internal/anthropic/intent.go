@@ -9,12 +9,14 @@ import (
 )
 
 // systemMessageModels is which models accept a mid-conversation
-// `{"role":"system"}` message inside `messages` — all three this client
+// `{"role":"system"}` message inside `messages` — every model this client
 // hosts (docs/ANTHROPIC-INTEGRATION.md, "Request", citing
 // <https://platform.claude.com/docs/en/build-with-claude/prompt-caching>,
 // "Mid-Conversation System Messages"). A model this map does not name
 // renders the item as a user text block instead.
 var systemMessageModels = map[string]bool{
+	ModelOpus56:   true,
+	ModelSonnet56: true,
 	ModelOpus55:   true,
 	ModelSonnet55: true,
 	ModelFable51:  true,

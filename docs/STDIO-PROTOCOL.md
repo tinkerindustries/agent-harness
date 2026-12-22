@@ -87,8 +87,8 @@ named for its own continuation id, and each model's effort set under its own
 key.
 
 Pick the one your client already implements. This one hosts a DeepSeek model
-and three Claude models as well as Google's; `gemini-session` hosts Google's
-alone and `claude-session` hosts the three Claude models alone, since a
+and the Claude models as well as Google's; `gemini-session` hosts Google's
+alone and `claude-session` hosts the Claude models alone, since a
 client speaking one vendor's vocabulary has no way to drive another vendor's
 model through it. One thing this vocabulary cannot carry is a **thought
 signature**, which Google issues for a thinking step and a client storing
@@ -174,7 +174,7 @@ with:
 | `GEMINI_API_KEY` | The Google API key, for the Gemini models. Read first. |
 | `GOOGLE_API_KEY` | The same thing under the name the surface's own SDKs read. Used when `GEMINI_API_KEY` is unset. |
 | `DEEPSEEK_API_KEY` | The DeepSeek API key, for `deepseek-flash`. |
-| `ANTHROPIC_API_KEY` | The Anthropic API key, for `claude-opus-5-5`, `claude-sonnet-5-5` and `claude-fable-5-1`. |
+| `ANTHROPIC_API_KEY` | The Anthropic API key, for `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`, `claude-sonnet-5-5` and `claude-fable-5-1`. |
 
 There is no settings store here and no screen to type a key into, so a hosted
 session's credentials are the host's to supply. A key reaches this process's
@@ -247,13 +247,13 @@ environment.
 
 `initialize`'s `models` is the whole list, and `responses.create` refuses
 anything outside it. Under `stdio-session` that is every Gemini model the
-harness routes, plus exactly one DeepSeek model, plus three Claude models:
+harness routes, plus exactly one DeepSeek model, plus five Claude models:
 
 | Model | Provider | Key |
 | --- | --- | --- |
 | `gemini-4-neon`, `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-argon`, `gemini-3.8-flash`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.5-flash`, `gemini-3.5-flash-lite` | Google | `GEMINI_API_KEY` / `GOOGLE_API_KEY` |
 | `deepseek-flash` | DeepSeek | `DEEPSEEK_API_KEY` |
-| `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-fable-5-1` | Anthropic | `ANTHROPIC_API_KEY` |
+| `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-fable-5-1` | Anthropic | `ANTHROPIC_API_KEY` |
 
 `harness gemini-session` advertises the Google rows and not the DeepSeek or
 Anthropic ones. A client speaking Google's vocabulary would be naming a
@@ -277,7 +277,7 @@ one credential (`docs/DEEPSEEK-VISION.md`). DeepSeek's other model,
 answered `-32602` with the hosted list in the message, the same as any other
 unrecognised model.
 
-**All three Claude models read images natively too**, and additionally drop
+**Every Claude model reads images natively too**, and additionally drop
 `web_fetch`: Anthropic's own server-side `web_search` and `web_fetch` tools
 ride every Claude session's request instead (`docs/ANTHROPIC-INTEGRATION.md`),
 appended after the client-declared array in a fixed order, so a Claude
@@ -469,7 +469,7 @@ data, not a version.
   DeepSeek's is `low`, `high`, `max` — DeepSeek's `reasoning_effort` values,
   which the level maps onto — while the Gemini models take `low`, `medium`,
   `high` and sometimes `minimal`, neither of which DeepSeek advertises, and
-  the three Claude models all take `low`, `medium`, `high`, `xhigh`, `max` —
+  the Claude models all take `low`, `medium`, `high`, `xhigh`, `max` —
   the widest of the three, and the only one with `xhigh`. A client that
   renders this array gets it right; a client that hardcoded one provider's
   set offers `minimal`, which DeepSeek and Claude both refuse, and hides
@@ -1440,10 +1440,10 @@ which to add anything.
 `low`, `high`, `max` — DeepSeek's own `reasoning_effort` values, which the
 level maps onto. `max` is the deviation: it is a legal value of this field
 for that model and for no Gemini model. `minimal` moves the
-other way, being legal there and refused here for that model. The three
+other way, being legal there and refused here for that model. The
 Claude models add a third vocabulary again: `low`, `medium`, `high`,
 `xhigh`, `max` — Anthropic's own `output_config.effort` values, all five
-legal on all three models.
+legal on every one of them.
 
 Nothing about the frame changes, and nothing about the field's meaning
 changes — it is still "how hard should this model think". A client that reads

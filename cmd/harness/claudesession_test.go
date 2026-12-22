@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mrgeoffrich/agent-harness/internal/anthropic"
+	"github.com/mrgeoffrich/agent-harness/internal/provider"
 	"github.com/mrgeoffrich/agent-harness/internal/store"
 )
 
@@ -36,13 +38,13 @@ func TestClaudeAPIKeyFromTheEnvironmentAndFile(t *testing.T) {
 	}
 }
 
-// TestClaudeHostedModelsIsAllThreeClaudeModels pins the model list
+// TestClaudeHostedModelsIsEveryClaudeModel pins the model list
 // claude-session advertises: every Claude model internal/provider routes,
 // unconditionally — unlike stdio-session's mixed list, this subcommand
 // hosts one provider's models alone.
-func TestClaudeHostedModelsIsAllThreeClaudeModels(t *testing.T) {
+func TestClaudeHostedModelsIsEveryClaudeModel(t *testing.T) {
 	got := claudeHostedModels()
-	want := []string{"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1"}
+	want := []string{"claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1"}
 	for _, m := range want {
 		found := false
 		for _, g := range got {
@@ -56,6 +58,21 @@ func TestClaudeHostedModelsIsAllThreeClaudeModels(t *testing.T) {
 	}
 	if len(got) != len(want) {
 		t.Errorf("claudeHostedModels() = %v, want exactly %v", got, want)
+	}
+}
+
+// TestEveryRoutedClaudeModelHasModelInfo pins internal/provider's routing
+// table to internal/anthropic's model table. A Claude model routed without
+// an entry there would be hosted with no effort levels or context window to
+// advertise, and its mid-conversation reminders would go out as user text.
+func TestEveryRoutedClaudeModelHasModelInfo(t *testing.T) {
+	for _, m := range provider.KnownModels() {
+		if p, err := provider.ModelFor(m); err != nil || p != provider.Anthropic {
+			continue
+		}
+		if anthropic.DisplayName(m) == "" || anthropic.ContextWindowTokens(m) == 0 || anthropic.EffortLevelsFor(m) == nil {
+			t.Errorf("%s is routed to Anthropic but internal/anthropic's model table does not name it", m)
+		}
 	}
 }
 

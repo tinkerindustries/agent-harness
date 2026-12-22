@@ -252,7 +252,7 @@ func TestHostedModelsIsTheAdvertisedSet(t *testing.T) {
 			t.Errorf("hostedModels() = %v, missing the routed Gemini model %s", hosted, m)
 		}
 	}
-	// All three Claude models are offered under stdio-session.
+	// Every routed Claude model is offered under stdio-session.
 	for _, m := range provider.KnownModels() {
 		if p, err := provider.ModelFor(m); err == nil && p == provider.Anthropic && !slices.Contains(hosted, m) {
 			t.Errorf("hostedModels() = %v, missing the routed Claude model %s", hosted, m)
